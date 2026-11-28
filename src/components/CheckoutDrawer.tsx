@@ -133,9 +133,9 @@ export default function CheckoutDrawer({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex h-full w-full max-w-lg flex-col bg-[#FAF6F0] shadow-2xl">
+      <div className="flex h-[100dvh] w-full max-w-lg flex-col bg-[#FAF6F0] shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-stone-200 bg-white px-5 py-4">
+        <div className="flex items-center justify-between border-b border-stone-200 bg-white px-4 py-3.5 sm:px-5 sm:py-4">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-red-100 text-red-700">
               <ShoppingBag className="h-5 w-5" />
@@ -295,12 +295,12 @@ export default function CheckoutDrawer({
                           : "border-stone-200 bg-white text-stone-700 hover:border-stone-300"
                       }`}
                     >
-                      <span className="flex items-center gap-1.5 text-sm font-bold">
-                        <Bike className="h-4 w-4" />
-                        Diantar (Delivery)
+                      <span className="flex items-center gap-1.5 text-xs font-bold sm:text-sm">
+                        <Bike className="h-4 w-4 shrink-0" />
+                        Diantar
                       </span>
                       <span className="text-[11px] font-medium opacity-80">
-                        Diantar ke alamat
+                        Delivery ke alamat
                       </span>
                     </button>
                     <button
@@ -312,9 +312,9 @@ export default function CheckoutDrawer({
                           : "border-stone-200 bg-white text-stone-700 hover:border-stone-300"
                       }`}
                     >
-                      <span className="flex items-center gap-1.5 text-sm font-bold">
-                        <Store className="h-4 w-4" />
-                        Diambil Sendiri
+                      <span className="flex items-center gap-1.5 text-xs font-bold sm:text-sm">
+                        <Store className="h-4 w-4 shrink-0" />
+                        Diambil
                       </span>
                       <span className="text-[11px] font-medium opacity-80">
                         Ambil di warung
@@ -424,12 +424,12 @@ export default function CheckoutDrawer({
 
         {/* Sticky Footer CTA */}
         {items.length > 0 && (
-          <div className="border-t border-stone-200 bg-white px-5 py-4">
-            <div className="flex gap-2.5">
+          <div className="border-t border-stone-200 bg-white px-4 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:px-5 sm:py-4">
+            <div className="flex gap-2">
               <button
                 type="button"
                 onClick={handleCopyText}
-                className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3.5 text-sm font-semibold text-stone-700 transition hover:bg-stone-100"
+                className="flex min-h-[48px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3 text-xs font-semibold text-stone-700 transition hover:bg-stone-100 sm:px-3.5 sm:text-sm"
                 title="Salin format pesan WhatsApp"
               >
                 {copied ? (
@@ -448,10 +448,15 @@ export default function CheckoutDrawer({
               <button
                 type="submit"
                 form="wa-checkout-form"
-                className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#15803D] px-4 text-sm font-bold text-white shadow-sm transition hover:bg-[#166534] active:scale-[0.99]"
+                className="flex min-h-[48px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#15803D] px-3 text-xs font-bold text-white shadow-sm transition hover:bg-[#166534] active:scale-[0.99] sm:gap-2 sm:px-4 sm:text-sm"
               >
-                <MessageCircle className="h-5 w-5" />
-                <span>Pesan via WhatsApp ({formatRupiah(subtotal)})</span>
+                <MessageCircle className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" />
+                <span className="truncate">
+                  <span className="sm:hidden">Kirim WA ({formatRupiah(subtotal)})</span>
+                  <span className="hidden sm:inline">
+                    Pesan via WhatsApp ({formatRupiah(subtotal)})
+                  </span>
+                </span>
               </button>
             </div>
           </div>

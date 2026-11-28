@@ -283,38 +283,40 @@ export default function AdminDashboard({
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF6F0] pb-14">
+    <div className="min-h-[100dvh] bg-[#FAF6F0] pb-24 sm:pb-14">
       {/* Top Bar */}
-      <header className="bg-[#1A1210] text-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
-          <div className="flex items-center gap-2.5">
+      <header className="sticky top-0 z-30 bg-[#1A1210] text-white shadow-sm">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2.5 px-3.5 py-3 sm:px-6 sm:py-3.5">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <img
               src="/logo.png"
               alt={`Logo ${settings.storeName}`}
               width={40}
               height={40}
-              className="h-10 w-10 shrink-0 object-contain"
+              className="h-9 w-9 shrink-0 object-contain sm:h-10 sm:w-10"
             />
-            <div>
-              <h1 className="font-display text-base font-extrabold sm:text-lg">
+            <div className="min-w-0">
+              <h1 className="truncate font-display text-sm font-extrabold sm:text-lg">
                 Admin {settings.storeName}
               </h1>
-              <p className="text-[11px] text-stone-300">Masuk sebagai {username}</p>
+              <p className="truncate text-[11px] text-stone-300">Masuk: {username}</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <Link
               href="/"
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-white/10 px-3 text-xs font-semibold text-white hover:bg-white/20"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-white/10 px-2.5 text-xs font-semibold text-white hover:bg-white/20 sm:px-3"
             >
               <ExternalLink className="h-4 w-4" />
-              <span>Lihat Web</span>
+              <span className="sm:hidden">Web</span>
+              <span className="hidden sm:inline">Lihat Web</span>
             </Link>
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-white/15 px-3 text-xs font-semibold text-stone-300 hover:bg-white/10 hover:text-white"
+              aria-label="Keluar dari admin"
+              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1.5 rounded-xl border border-white/15 px-2.5 text-xs font-semibold text-stone-300 hover:bg-white/10 hover:text-white sm:px-3"
             >
               <LogOut className="h-4 w-4" />
               <span className="hidden sm:inline">Keluar</span>
@@ -323,31 +325,31 @@ export default function AdminDashboard({
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-6xl px-3.5 py-4 sm:px-6 sm:py-6">
         {/* Toast & Error */}
         {toast && (
           <div
             role="status"
-            className="mb-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900"
+            className="mb-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-semibold text-emerald-900 sm:px-4 sm:py-3 sm:text-sm"
           >
             <Check className="h-4 w-4 shrink-0 text-emerald-700" />
-            <span>{toast}</span>
+            <span className="min-w-0 break-words">{toast}</span>
           </div>
         )}
         {actionError && (
           <div
             role="alert"
-            className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800"
+            className="mb-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-800 sm:px-4 sm:py-3 sm:text-sm"
           >
             {actionError}
           </div>
         )}
 
         {/* Store Status + Real Summary Counts */}
-        <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
-          <div className="col-span-2 flex items-center justify-between gap-3 rounded-2xl border border-[#E8DFD3] bg-white p-4 sm:col-span-1 sm:flex-col sm:items-start">
-            <div>
-              <p className="text-xs font-semibold text-stone-500">Status Warung</p>
+        <div className="mb-5 grid grid-cols-2 gap-2.5 sm:mb-6 sm:grid-cols-5 sm:gap-3">
+          <div className="col-span-2 flex items-center justify-between gap-3 rounded-2xl border border-[#E8DFD3] bg-white p-3.5 sm:col-span-1 sm:flex-col sm:items-start sm:p-4">
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold text-stone-500 sm:text-xs">Status Warung</p>
               <p
                 className={`mt-0.5 text-base font-extrabold ${
                   settings.isOpen ? "text-emerald-700" : "text-red-700"
@@ -359,7 +361,7 @@ export default function AdminDashboard({
             <button
               type="button"
               onClick={handleToggleStoreOpen}
-              className={`min-h-[38px] rounded-xl px-3 text-xs font-bold transition ${
+              className={`min-h-[40px] shrink-0 rounded-xl px-3.5 text-xs font-bold transition ${
                 settings.isOpen
                   ? "bg-stone-100 text-stone-700 hover:bg-red-50 hover:text-red-700"
                   : "bg-emerald-700 text-white hover:bg-emerald-800"
@@ -369,39 +371,39 @@ export default function AdminDashboard({
             </button>
           </div>
 
-          <div className="rounded-2xl border border-[#E8DFD3] bg-white p-4">
-            <p className="text-xs font-semibold text-stone-500">Total Menu</p>
-            <p className="mt-1 font-display text-2xl font-extrabold text-[#1C1412]">
+          <div className="rounded-2xl border border-[#E8DFD3] bg-white p-3 sm:p-4">
+            <p className="text-[11px] font-semibold text-stone-500 sm:text-xs">Total Menu</p>
+            <p className="mt-0.5 font-display text-xl font-extrabold text-[#1C1412] sm:mt-1 sm:text-2xl">
               {stats.total}
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[#E8DFD3] bg-white p-4">
-            <p className="text-xs font-semibold text-stone-500">Tersedia</p>
-            <p className="mt-1 font-display text-2xl font-extrabold text-emerald-700">
+          <div className="rounded-2xl border border-[#E8DFD3] bg-white p-3 sm:p-4">
+            <p className="text-[11px] font-semibold text-stone-500 sm:text-xs">Tersedia</p>
+            <p className="mt-0.5 font-display text-xl font-extrabold text-emerald-700 sm:mt-1 sm:text-2xl">
               {stats.available}
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[#E8DFD3] bg-white p-4">
-            <p className="text-xs font-semibold text-stone-500">Stok Habis</p>
-            <p className="mt-1 font-display text-2xl font-extrabold text-red-700">
+          <div className="rounded-2xl border border-[#E8DFD3] bg-white p-3 sm:p-4">
+            <p className="text-[11px] font-semibold text-stone-500 sm:text-xs">Stok Habis</p>
+            <p className="mt-0.5 font-display text-xl font-extrabold text-red-700 sm:mt-1 sm:text-2xl">
               {stats.outOfStock}
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[#E8DFD3] bg-white p-4">
-            <p className="text-xs font-semibold text-stone-500">Sudah Ada Foto</p>
-            <p className="mt-1 font-display text-2xl font-extrabold text-amber-700">
+          <div className="rounded-2xl border border-[#E8DFD3] bg-white p-3 sm:p-4">
+            <p className="text-[11px] font-semibold text-stone-500 sm:text-xs">Ada Foto</p>
+            <p className="mt-0.5 font-display text-xl font-extrabold text-amber-700 sm:mt-1 sm:text-2xl">
               {stats.withPhoto}
-              <span className="text-sm font-semibold text-stone-400">/{stats.total}</span>
+              <span className="text-xs font-semibold text-stone-400 sm:text-sm">/{stats.total}</span>
             </p>
           </div>
         </div>
 
-        {/* Navigation Tabs */}
+        {/* Desktop Navigation Tabs (Mobile uses fixed bottom nav) */}
         <div
-          className="mb-6 flex gap-2 overflow-x-auto border-b border-[#E8DFD3] pb-3"
+          className="no-scrollbar mb-6 hidden gap-2 overflow-x-auto border-b border-[#E8DFD3] pb-3 sm:flex"
           role="tablist"
         >
           <button
@@ -467,9 +469,9 @@ export default function AdminDashboard({
 
         {/* TAB 1: KELOLA MENU */}
         {activeTab === "menus" && (
-          <section className="space-y-4">
-            <div className="flex flex-col gap-3 rounded-2xl border border-[#E8DFD3] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex flex-1 flex-col gap-2.5 sm:flex-row sm:items-center">
+          <section className="space-y-3.5 sm:space-y-4">
+            <div className="flex flex-col gap-2.5 rounded-2xl border border-[#E8DFD3] bg-white p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+              <div className="flex flex-1 flex-col gap-2 sm:flex-row sm:items-center">
                 <div className="relative flex-1">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
                   <input
@@ -481,30 +483,32 @@ export default function AdminDashboard({
                   />
                 </div>
 
-                <select
-                  value={categoryFilter}
-                  onChange={(e) => setCategoryFilter(e.target.value)}
-                  aria-label="Filter kategori"
-                  className="rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm text-[#1C1412] focus:border-red-700 focus:outline-none"
-                >
-                  <option value="all">Semua Kategori</option>
-                  {categories.map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.name}
-                    </option>
-                  ))}
-                </select>
+                <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+                  <select
+                    value={categoryFilter}
+                    onChange={(e) => setCategoryFilter(e.target.value)}
+                    aria-label="Filter kategori"
+                    className="min-w-0 w-full rounded-xl border border-stone-300 bg-white px-2.5 py-2.5 text-sm text-[#1C1412] focus:border-red-700 focus:outline-none sm:w-auto sm:px-3"
+                  >
+                    <option value="all">Semua Kategori</option>
+                    {categories.map((cat) => (
+                      <option key={cat.id} value={cat.id}>
+                        {cat.name}
+                      </option>
+                    ))}
+                  </select>
 
-                <select
-                  value={photoFilter}
-                  onChange={(e) => setPhotoFilter(e.target.value as PhotoFilter)}
-                  aria-label="Filter foto"
-                  className="rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm text-[#1C1412] focus:border-red-700 focus:outline-none"
-                >
-                  <option value="all">Semua Foto</option>
-                  <option value="without-photo">Belum Ada Foto</option>
-                  <option value="with-photo">Sudah Ada Foto</option>
-                </select>
+                  <select
+                    value={photoFilter}
+                    onChange={(e) => setPhotoFilter(e.target.value as PhotoFilter)}
+                    aria-label="Filter foto"
+                    className="min-w-0 w-full rounded-xl border border-stone-300 bg-white px-2.5 py-2.5 text-sm text-[#1C1412] focus:border-red-700 focus:outline-none sm:w-auto sm:px-3"
+                  >
+                    <option value="all">Semua Foto</option>
+                    <option value="without-photo">Belum Ada Foto</option>
+                    <option value="with-photo">Sudah Ada Foto</option>
+                  </select>
+                </div>
               </div>
 
               <button
@@ -513,7 +517,7 @@ export default function AdminDashboard({
                   setEditingMenu(null);
                   setModalOpen(true);
                 }}
-                className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-red-700 px-4 text-sm font-bold text-white hover:bg-red-800"
+                className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-1.5 rounded-xl bg-red-700 px-4 text-sm font-bold text-white hover:bg-red-800 sm:w-auto"
               >
                 <Plus className="h-4 w-4" />
                 <span>Tambah Menu</span>
@@ -531,7 +535,7 @@ export default function AdminDashboard({
                 {filteredMenus.map((menu) => (
                   <div
                     key={menu.id}
-                    className={`flex items-start gap-3.5 rounded-2xl border bg-white p-4 ${
+                    className={`flex items-start gap-3 overflow-hidden rounded-2xl border bg-white p-3.5 sm:gap-3.5 sm:p-4 ${
                       menu.isAvailable ? "border-[#E8DFD3]" : "border-stone-200 bg-stone-50/70"
                     }`}
                   >
@@ -543,7 +547,7 @@ export default function AdminDashboard({
                         setModalOpen(true);
                       }}
                       title="Klik untuk upload atau ganti foto"
-                      className="flex h-20 w-20 shrink-0 flex-col items-center justify-center overflow-hidden rounded-xl border border-stone-200 bg-stone-100 text-stone-400 transition hover:border-red-400 hover:text-red-700"
+                      className="flex h-[72px] w-[72px] shrink-0 flex-col items-center justify-center overflow-hidden rounded-xl border border-stone-200 bg-stone-100 text-stone-400 transition hover:border-red-400 hover:text-red-700 sm:h-20 sm:w-20"
                     >
                       {menu.imageUrl ? (
                         <img
@@ -554,7 +558,9 @@ export default function AdminDashboard({
                       ) : (
                         <>
                           <ImageIcon className="h-5 w-5" />
-                          <span className="mt-1 text-[10px] font-semibold">Pasang Foto</span>
+                          <span className="mt-1 text-[10px] font-semibold leading-tight">
+                            Pasang Foto
+                          </span>
                         </>
                       )}
                     </button>
@@ -562,14 +568,14 @@ export default function AdminDashboard({
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <span className="text-[11px] font-semibold text-stone-500">
+                          <span className="block truncate text-[11px] font-semibold text-stone-500">
                             {categoryNameMap.get(menu.categoryId) || "Tanpa Kategori"}
                           </span>
                           <h3 className="truncate text-sm font-bold text-[#1C1412] sm:text-base">
                             {menu.name}
                           </h3>
                         </div>
-                        <span className="shrink-0 text-sm font-extrabold text-red-700">
+                        <span className="shrink-0 whitespace-nowrap text-sm font-extrabold text-red-700">
                           {formatRupiah(menu.price)}
                         </span>
                       </div>
@@ -581,32 +587,32 @@ export default function AdminDashboard({
                       )}
 
                       {menu.variants.length > 0 && (
-                        <p className="mt-1 text-[11px] font-semibold text-amber-800">
+                        <p className="mt-1 truncate text-[11px] font-semibold text-amber-800">
                           Varian: {menu.variants.join(" / ")}
                         </p>
                       )}
 
-                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-2.5">
+                      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-stone-100 pt-2.5">
                         <button
                           type="button"
                           onClick={() => handleToggleAvailability(menu)}
-                          className={`min-h-[34px] rounded-lg px-2.5 text-xs font-bold transition ${
+                          className={`min-h-[38px] rounded-lg px-2.5 text-xs font-bold transition ${
                             menu.isAvailable
                               ? "bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
                               : "bg-red-100 text-red-800 hover:bg-red-200"
                           }`}
                         >
-                          {menu.isAvailable ? "Tersedia" : "Habis (Klik untuk buka)"}
+                          {menu.isAvailable ? "Tersedia" : "Habis"}
                         </button>
 
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex shrink-0 items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => {
                               setEditingMenu(menu);
                               setModalOpen(true);
                             }}
-                            className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-stone-200 px-2.5 text-xs font-semibold text-stone-700 hover:bg-stone-100"
+                            className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-stone-200 px-3 text-xs font-semibold text-stone-700 hover:bg-stone-100"
                           >
                             <Pencil className="h-3.5 w-3.5" />
                             Edit
@@ -615,7 +621,7 @@ export default function AdminDashboard({
                             type="button"
                             onClick={() => handleDeleteMenu(menu)}
                             aria-label={`Hapus ${menu.name}`}
-                            className="inline-flex min-h-[34px] items-center justify-center rounded-lg border border-stone-200 px-2.5 text-stone-500 hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+                            className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border border-stone-200 text-stone-500 hover:border-red-200 hover:bg-red-50 hover:text-red-700"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -733,7 +739,7 @@ export default function AdminDashboard({
                         </div>
                       </div>
                     ) : (
-                      <div className="flex items-center justify-between gap-3">
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div className="min-w-0">
                           <h3 className="text-sm font-bold text-[#1C1412] sm:text-base">
                             {cat.name}
@@ -746,13 +752,13 @@ export default function AdminDashboard({
                           </p>
                         </div>
 
-                        <div className="flex items-center gap-1">
+                        <div className="flex shrink-0 items-center justify-end gap-1.5 border-t border-stone-100 pt-2.5 sm:border-0 sm:pt-0">
                           <button
                             type="button"
                             disabled={idx === 0}
                             onClick={() => handleMoveCategory(cat.id, "up")}
                             aria-label={`Naikkan urutan ${cat.name}`}
-                            className="flex h-9 w-9 items-center justify-center rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-100 disabled:opacity-35"
+                            className="flex h-10 w-10 items-center justify-center rounded-xl border border-stone-200 text-stone-600 hover:bg-stone-100 disabled:opacity-35 sm:h-9 sm:w-9 sm:rounded-lg"
                           >
                             <ArrowUp className="h-4 w-4" />
                           </button>
@@ -761,7 +767,7 @@ export default function AdminDashboard({
                             disabled={idx === categories.length - 1}
                             onClick={() => handleMoveCategory(cat.id, "down")}
                             aria-label={`Turunkan urutan ${cat.name}`}
-                            className="flex h-9 w-9 items-center justify-center rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-100 disabled:opacity-35"
+                            className="flex h-10 w-10 items-center justify-center rounded-xl border border-stone-200 text-stone-600 hover:bg-stone-100 disabled:opacity-35 sm:h-9 sm:w-9 sm:rounded-lg"
                           >
                             <ArrowDown className="h-4 w-4" />
                           </button>
@@ -773,7 +779,7 @@ export default function AdminDashboard({
                               setEditingCatSubtitle(cat.subtitle || "");
                             }}
                             aria-label={`Edit ${cat.name}`}
-                            className="flex h-9 w-9 items-center justify-center rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-100"
+                            className="flex h-10 w-10 items-center justify-center rounded-xl border border-stone-200 text-stone-600 hover:bg-stone-100 sm:h-9 sm:w-9 sm:rounded-lg"
                           >
                             <Pencil className="h-4 w-4" />
                           </button>
@@ -781,7 +787,7 @@ export default function AdminDashboard({
                             type="button"
                             onClick={() => handleDeleteCategory(cat)}
                             aria-label={`Hapus ${cat.name}`}
-                            className="flex h-9 w-9 items-center justify-center rounded-lg border border-stone-200 text-stone-500 hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+                            className="flex h-10 w-10 items-center justify-center rounded-xl border border-stone-200 text-stone-500 hover:border-red-200 hover:bg-red-50 hover:text-red-700 sm:h-9 sm:w-9 sm:rounded-lg"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -916,6 +922,48 @@ export default function AdminDashboard({
           </form>
         )}
       </main>
+
+      {/* Mobile Bottom Navigation Bar */}
+      <nav
+        aria-label="Navigasi Admin Mobile"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E8DFD3] bg-white/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)] sm:hidden"
+      >
+        <div className="grid grid-cols-4">
+          {(
+            [
+              { id: "menus", label: "Menu", icon: UtensilsCrossed },
+              { id: "finance", label: "Keuangan", icon: Wallet },
+              { id: "categories", label: "Kategori", icon: FolderOpen },
+              { id: "settings", label: "Toko", icon: Settings },
+            ] as const
+          ).map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setActiveTab(item.id);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                className={`flex min-h-[58px] flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-bold transition ${
+                  active ? "text-red-700" : "text-stone-500 hover:text-stone-800"
+                }`}
+              >
+                <span
+                  className={`flex h-7 w-11 items-center justify-center rounded-full transition ${
+                    active ? "bg-red-100 text-red-700" : ""
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                </span>
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
 
       <MenuFormModal
         open={modalOpen}

@@ -1,10 +1,26 @@
 # Website Pemesanan Online Dapoer Rosita
 
-Website katalog menu & pemesanan langsung ke WhatsApp untuk **Dapoer Rosita**, dilengkapi halaman Admin untuk mengelola menu, kategori, harga, varian, status stok, dan upload foto makanan.
+Website katalog menu & pemesanan langsung ke WhatsApp untuk **Dapoer Rosita**, dilengkapi halaman Admin untuk mengelola menu, kategori, harga, varian, upload foto makanan, dan pencatatan keuangan harian.
+
+## Setup Supabase (Database & Storage Foto)
+
+1. Buat project baru di [Supabase](https://supabase.com).
+2. Buka **SQL Editor** di dashboard Supabase, lalu copy-paste & jalankan isi file [`supabase/schema.sql`](./supabase/schema.sql).
+   - Script ini membuat tabel `settings`, `admins`, `categories`, `menus`, `finance_entries`, mengisi 6 kategori & pengaturan awal Dapoer Rosita, serta membuat bucket Storage publik `menu-images`.
+   - Tabel `menus` sengaja dimulai kosong agar kamu bisa menambah menu & fotonya manual lewat halaman Admin.
+3. Buat file `.env.local` di root proyek (contoh ada di `.env.example`):
+   ```env
+   NEXT_PUBLIC_SUPABASE_URL=https://PROJECT-ID.supabase.co
+   SUPABASE_SECRET_KEY=sb_secret_...
+   ADMIN_DEFAULT_USERNAME=admin
+   ADMIN_DEFAULT_PASSWORD=rosita123
+   ADMIN_SESSION_SECRET=ganti-dengan-string-acak-minimal-32-karakter
+   ```
+   *(Jika memakai key lama Supabase `service_role`, bisa isi di `SUPABASE_SECRET_KEY` atau `SUPABASE_SERVICE_ROLE_KEY`.)*
 
 ## Cara Menjalankan di Komputer Lokal
 
-1. Install dependensi (jika belum):
+1. Install dependensi:
    ```bash
    npm install
    ```
@@ -23,19 +39,8 @@ Website katalog menu & pemesanan langsung ke WhatsApp untuk **Dapoer Rosita**, d
 
 Password bisa langsung diganti kapan saja melalui tab **Pengaturan Warung** di halaman Admin.
 
-## Database & Penyimpanan
+## Deploy ke Vercel
 
-- Menggunakan **SQLite** bawaan Node.js (`node:sqlite`) yang tersimpan otomatis di `data/dapoer-rosita.db` dengan tabel `settings`, `admins`, `categories`, dan `menus`.
-- Foto menu yang diunggah lewat halaman Admin tersimpan di folder `uploads/`.
-
-## Fitur Utama
-
-- **49 Menu Dapoer Rosita** terisi otomatis dalam 6 kategori (Paket Hemat + Es Teh, Paket Reguler, Menu Tanpa Nasi, Menu Tusukan, Menu Extra, Minuman).
-- **Pilihan Varian Otomatis** (Paha Atas/Bawah, Lele Bakar/Goreng, Jeruk/Teh Es/Hangat) supaya karyawan tidak perlu tanya balik di WhatsApp.
-- **Checkout ke WhatsApp (`081335257313`)** dengan format template rapi (Daftar pesanan, total, nama pemesan, diantar/diambil, alamat pengantaran, cash/qris, catatan).
-- **Halaman Admin Ramah HP**:
-  - Tambah, edit, hapus menu, harga, deskripsi, varian, dan upload foto langsung dari galeri / folder `foto/`.
-  - Filter **Belum Ada Foto** untuk memudahkan pemasangan foto satu per satu.
-  - Tombol cepat **Tersedia / Habis** per menu & status **Warung Buka / Tutup**.
-  - Kelola kategori (tambah, ubah, atur urutan, hapus).
-  - Pengaturan warung (No WA, Google Maps, jam buka, info ongkir, ubah password).
+1. Hubungkan repository GitHub ke Vercel.
+2. Masukkan environment variables yang sama seperti `.env.local` di **Project Settings → Environment Variables**.
+3. Deploy — seluruh data menu, keuangan, dan foto langsung tersimpan permanen di Supabase.

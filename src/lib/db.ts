@@ -1,7 +1,6 @@
 import crypto from "crypto";
-import fs from "fs";
-import path from "path";
-import { createInitialDatabase } from "./seed";
+import { getSupabaseAdmin } from "./supabase";
+import { INITIAL_CATEGORIES, INITIAL_SETTINGS, hashPassword } from "./seed";
 import type {
   AdminCredentials,
   Category,
@@ -13,260 +12,235 @@ import type {
   StoreSettings,
 } from "@/types/menu";
 
-interface SQLiteStatement {
-  get: (...params: unknown[]) => Record<string, unknown> | undefined;
-  all: (...params: unknown[]) => Record<string, unknown>[];
-  run: (...params: unknown[]) => { changes: number; lastInsertRowid: number | bigint };
+interface SettingsRow {
+  id: number;
+  store_name: string;
+  tagline: string;
+  whatsapp_number: string;
+  maps_url: string;
+  address: string;
+  open_hours: string;
+  delivery_fee_text: string;
+  is_open: boolean;
 }
 
-interface SQLiteDatabase {
-  exec: (sql: string) => void;
-  prepare: (sql: string) => SQLiteStatement;
+interface CategoryRow {
+  id: string;
+  name: string;
+  subtitle: string;
+  sort_order: number;
 }
 
-const DATA_DIR = path.join(process.cwd(), "data");
-export const DB_PATH = path.join(DATA_DIR, "dapoer-rosita.db");
-export const UPLOADS_DIR = path.join(process.cwd(), "uploads");
-
-const SCHEMA_VERSION = 2;
-
-const globalForDb = globalThis as unknown as {
-  __dapoerRositaSqlite?: SQLiteDatabase;
-  __dapoerRositaSchemaVersion?: number;
-};
-
-function ensureSchema(db: SQLiteDatabase): void {
-  db.exec(`
-    PRAGMA journal_mode = WAL;
-    PRAGMA foreign_keys = ON;
-
-    CREATE TABLE IF NOT EXISTS settings (
-      id INTEGER PRIMARY KEY CHECK (id = 1),
-      store_name TEXT NOT NULL,
-      tagline TEXT NOT NULL DEFAULT '',
-      whatsapp_number TEXT NOT NULL,
-      maps_url TEXT NOT NULL DEFAULT '',
-      address TEXT NOT NULL DEFAULT '',
-      open_hours TEXT NOT NULL DEFAULT '',
-      delivery_fee_text TEXT NOT NULL DEFAULT '',
-      is_open INTEGER NOT NULL DEFAULT 1
-    );
-
-    CREATE TABLE IF NOT EXISTS admins (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      username TEXT UNIQUE NOT NULL,
-      password_hash TEXT NOT NULL,
-      salt TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS categories (
-      id TEXT PRIMARY KEY,
-      name TEXT NOT NULL,
-      subtitle TEXT NOT NULL DEFAULT '',
-      sort_order INTEGER NOT NULL DEFAULT 0
-    );
-
-    CREATE TABLE IF NOT EXISTS menus (
-      id TEXT PRIMARY KEY,
-      category_id TEXT NOT NULL,
-      name TEXT NOT NULL,
-      description TEXT NOT NULL DEFAULT '',
-      price INTEGER NOT NULL,
-      image_url TEXT,
-      variant_label TEXT NOT NULL DEFAULT '',
-      variants_json TEXT NOT NULL DEFAULT '[]',
-      is_available INTEGER NOT NULL DEFAULT 1,
-      is_featured INTEGER NOT NULL DEFAULT 0,
-      sort_order INTEGER NOT NULL DEFAULT 0,
-      FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE RESTRICT
-    );
-
-    CREATE TABLE IF NOT EXISTS finance_entries (
-      id TEXT PRIMARY KEY,
-      entry_date TEXT NOT NULL,
-      type TEXT NOT NULL CHECK (type IN ('income', 'expense')),
-      category TEXT NOT NULL,
-      payment_method TEXT NOT NULL DEFAULT 'Cash',
-      amount INTEGER NOT NULL CHECK (amount >= 0),
-      description TEXT NOT NULL DEFAULT '',
-      created_at TEXT NOT NULL
-    );
-
-    CREATE INDEX IF NOT EXISTS idx_finance_date
-      ON finance_entries(entry_date DESC, created_at DESC);
-  `);
+interface MenuRow {
+  id: string;
+  category_id: string;
+  name: string;
+  description: string;
+  price: number;
+  image_url: string | null;
+  variant_label: string;
+  variants: unknown;
+  is_available: boolean;
+  is_featured: boolean;
+  sort_order: number;
 }
 
-function openSqlite(): SQLiteDatabase {
-  let db = globalForDb.__dapoerRositaSqlite;
-  if (!db) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-
-    const getBuiltin = (
-      process as NodeJS.Process & {
-        getBuiltinModule?: (id: string) => unknown;
-      }
-    ).getBuiltinModule;
-    const sqliteModule = getBuiltin?.("node:sqlite") as
-      | { DatabaseSync: new (location: string) => SQLiteDatabase }
-      | undefined;
-    if (!sqliteModule?.DatabaseSync) {
-      throw new Error("Node.js 22.5+ dengan built-in node:sqlite diperlukan.");
-    }
-    const { DatabaseSync } = sqliteModule;
-
-    db = new DatabaseSync(DB_PATH);
-    globalForDb.__dapoerRositaSqlite = db;
-  }
-
-  if (globalForDb.__dapoerRositaSchemaVersion !== SCHEMA_VERSION) {
-    ensureSchema(db);
-    seedIfEmpty(db);
-    globalForDb.__dapoerRositaSchemaVersion = SCHEMA_VERSION;
-  }
-
-  return db;
+interface FinanceRow {
+  id: string;
+  entry_date: string;
+  type: string;
+  category: string;
+  payment_method: string;
+  amount: number;
+  description: string;
+  created_at: string;
 }
 
-function seedIfEmpty(db: SQLiteDatabase): void {
-  const settingsRow = db.prepare("SELECT id FROM settings WHERE id = 1").get();
-  if (settingsRow) return;
-
-  const initial = createInitialDatabase();
-  db.exec("BEGIN");
-  try {
-    db.prepare(
-      `INSERT INTO settings (id, store_name, tagline, whatsapp_number, maps_url, address, open_hours, delivery_fee_text, is_open)
-       VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)`
-    ).run(
-      initial.settings.storeName,
-      initial.settings.tagline,
-      initial.settings.whatsappNumber,
-      initial.settings.mapsUrl,
-      initial.settings.address,
-      initial.settings.openHours,
-      initial.settings.deliveryFeeText,
-      initial.settings.isOpen ? 1 : 0
-    );
-
-    db.prepare(
-      `INSERT OR IGNORE INTO admins (username, password_hash, salt) VALUES (?, ?, ?)`
-    ).run(initial.admin.username, initial.admin.passwordHash, initial.admin.salt);
-
-    const insertCat = db.prepare(
-      `INSERT OR IGNORE INTO categories (id, name, subtitle, sort_order) VALUES (?, ?, ?, ?)`
-    );
-    for (const cat of initial.categories) {
-      insertCat.run(cat.id, cat.name, cat.subtitle || "", cat.sortOrder);
-    }
-
-    const insertMenu = db.prepare(
-      `INSERT OR IGNORE INTO menus
-       (id, category_id, name, description, price, image_url, variant_label, variants_json, is_available, is_featured, sort_order)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    );
-    for (const menu of initial.menus) {
-      insertMenu.run(
-        menu.id,
-        menu.categoryId,
-        menu.name,
-        menu.description,
-        menu.price,
-        menu.imageUrl,
-        menu.variantLabel,
-        JSON.stringify(menu.variants),
-        menu.isAvailable ? 1 : 0,
-        menu.isFeatured ? 1 : 0,
-        menu.sortOrder
-      );
-    }
-
-    db.exec("COMMIT");
-  } catch (err) {
-    db.exec("ROLLBACK");
-    throw err;
-  }
-}
-
-function mapSettings(row: Record<string, unknown>): StoreSettings {
+function mapSettings(row: SettingsRow): StoreSettings {
   return {
-    storeName: String(row.store_name),
-    tagline: String(row.tagline || ""),
-    whatsappNumber: String(row.whatsapp_number),
-    mapsUrl: String(row.maps_url || ""),
-    address: String(row.address || ""),
-    openHours: String(row.open_hours || ""),
-    deliveryFeeText: String(row.delivery_fee_text || ""),
-    isOpen: Number(row.is_open) === 1,
+    storeName: row.store_name,
+    tagline: row.tagline || "",
+    whatsappNumber: row.whatsapp_number,
+    mapsUrl: row.maps_url || "",
+    address: row.address || "",
+    openHours: row.open_hours || "",
+    deliveryFeeText: row.delivery_fee_text || "",
+    isOpen: Boolean(row.is_open),
   };
 }
 
-function mapCategory(row: Record<string, unknown>): Category {
+function mapCategory(row: CategoryRow): Category {
   return {
-    id: String(row.id),
-    name: String(row.name),
-    subtitle: String(row.subtitle || ""),
+    id: row.id,
+    name: row.name,
+    subtitle: row.subtitle || "",
     sortOrder: Number(row.sort_order),
   };
 }
 
-function mapMenu(row: Record<string, unknown>): MenuItem {
+function mapMenu(row: MenuRow): MenuItem {
   let variants: string[] = [];
-  try {
-    const parsed = JSON.parse(String(row.variants_json || "[]"));
-    if (Array.isArray(parsed)) {
-      variants = parsed.map((v) => String(v)).filter(Boolean);
+  if (Array.isArray(row.variants)) {
+    variants = row.variants.map((v) => String(v)).filter(Boolean);
+  } else if (typeof row.variants === "string") {
+    try {
+      const parsed = JSON.parse(row.variants);
+      if (Array.isArray(parsed)) {
+        variants = parsed.map((v) => String(v)).filter(Boolean);
+      }
+    } catch {
+      variants = [];
     }
-  } catch {
-    variants = [];
   }
 
   return {
-    id: String(row.id),
-    categoryId: String(row.category_id),
-    name: String(row.name),
-    description: String(row.description || ""),
+    id: row.id,
+    categoryId: row.category_id,
+    name: row.name,
+    description: row.description || "",
     price: Number(row.price),
-    imageUrl: row.image_url ? String(row.image_url) : null,
-    variantLabel: String(row.variant_label || ""),
+    imageUrl: row.image_url || null,
+    variantLabel: row.variant_label || "",
     variants,
-    isAvailable: Number(row.is_available) === 1,
-    isFeatured: Number(row.is_featured) === 1,
+    isAvailable: Boolean(row.is_available),
+    isFeatured: Boolean(row.is_featured),
     sortOrder: Number(row.sort_order),
   };
+}
+
+function mapFinanceEntry(row: FinanceRow): FinanceEntry {
+  const type: FinanceType = row.type === "expense" ? "expense" : "income";
+  const paymentMethod: FinancePaymentMethod =
+    row.payment_method === "QRIS" || row.payment_method === "Transfer"
+      ? row.payment_method
+      : "Cash";
+
+  return {
+    id: row.id,
+    entryDate: String(row.entry_date).slice(0, 10),
+    type,
+    category: row.category,
+    paymentMethod,
+    amount: Number(row.amount),
+    description: row.description || "",
+    createdAt: row.created_at,
+  };
+}
+
+async function ensureDefaultAdmin(): Promise<void> {
+  const supabase = getSupabaseAdmin();
+  const { count, error } = await supabase
+    .from("admins")
+    .select("id", { count: "exact", head: true });
+
+  if (error) throw new Error(`Supabase admins error: ${error.message}`);
+  if ((count ?? 0) > 0) return;
+
+  const username = (process.env.ADMIN_DEFAULT_USERNAME || "admin").trim();
+  const password = process.env.ADMIN_DEFAULT_PASSWORD || "rosita123";
+  const salt = crypto.randomBytes(16).toString("hex");
+  const passwordHash = hashPassword(password, salt);
+
+  const { error: insertErr } = await supabase.from("admins").upsert(
+    {
+      username,
+      password_hash: passwordHash,
+      salt,
+    },
+    { onConflict: "username", ignoreDuplicates: true }
+  );
+  if (insertErr) throw new Error(`Failed seeding admin: ${insertErr.message}`);
+}
+
+async function ensureDefaultSettingsAndCategories(): Promise<void> {
+  const supabase = getSupabaseAdmin();
+
+  const { data: existingSettings, error: settingsErr } = await supabase
+    .from("settings")
+    .select("id")
+    .eq("id", 1)
+    .maybeSingle();
+
+  if (settingsErr) throw new Error(`Supabase settings error: ${settingsErr.message}`);
+
+  if (!existingSettings) {
+    await supabase.from("settings").insert({
+      id: 1,
+      store_name: INITIAL_SETTINGS.storeName,
+      tagline: INITIAL_SETTINGS.tagline,
+      whatsapp_number: INITIAL_SETTINGS.whatsappNumber,
+      maps_url: INITIAL_SETTINGS.mapsUrl,
+      address: INITIAL_SETTINGS.address,
+      open_hours: INITIAL_SETTINGS.openHours,
+      delivery_fee_text: INITIAL_SETTINGS.deliveryFeeText,
+      is_open: INITIAL_SETTINGS.isOpen,
+    });
+  }
+
+  const { count: catCount } = await supabase
+    .from("categories")
+    .select("id", { count: "exact", head: true });
+
+  if ((catCount ?? 0) === 0) {
+    await supabase.from("categories").insert(
+      INITIAL_CATEGORIES.map((c) => ({
+        id: c.id,
+        name: c.name,
+        subtitle: c.subtitle || "",
+        sort_order: c.sortOrder,
+      }))
+    );
+  }
 }
 
 export async function getPublicStoreData(): Promise<PublicStoreData> {
-  const db = openSqlite();
-  const settingsRow = db.prepare("SELECT * FROM settings WHERE id = 1").get();
-  if (!settingsRow) {
-    throw new Error("Settings row missing");
-  }
-  const categoryRows = db
-    .prepare("SELECT * FROM categories ORDER BY sort_order ASC, name ASC")
-    .all();
-  const menuRows = db
-    .prepare("SELECT * FROM menus ORDER BY sort_order ASC, name ASC")
-    .all();
+  const supabase = getSupabaseAdmin();
+  await ensureDefaultSettingsAndCategories();
+
+  const [settingsRes, categoriesRes, menusRes] = await Promise.all([
+    supabase.from("settings").select("*").eq("id", 1).single(),
+    supabase
+      .from("categories")
+      .select("*")
+      .order("sort_order", { ascending: true })
+      .order("name", { ascending: true }),
+    supabase
+      .from("menus")
+      .select("*")
+      .order("sort_order", { ascending: true })
+      .order("name", { ascending: true }),
+  ]);
+
+  if (settingsRes.error) throw new Error(settingsRes.error.message);
+  if (categoriesRes.error) throw new Error(categoriesRes.error.message);
+  if (menusRes.error) throw new Error(menusRes.error.message);
 
   return {
-    settings: mapSettings(settingsRow),
-    categories: categoryRows.map(mapCategory),
-    menus: menuRows.map(mapMenu),
+    settings: mapSettings(settingsRes.data as SettingsRow),
+    categories: (categoriesRes.data as CategoryRow[]).map(mapCategory),
+    menus: (menusRes.data as MenuRow[]).map(mapMenu),
   };
 }
 
-export async function getAdminByUsername(username: string): Promise<AdminCredentials | null> {
-  const db = openSqlite();
-  const row = db
-    .prepare("SELECT username, password_hash, salt FROM admins WHERE lower(username) = lower(?)")
-    .get(username.trim());
-  if (!row) return null;
+export async function getAdminByUsername(
+  username: string
+): Promise<AdminCredentials | null> {
+  await ensureDefaultAdmin();
+  const supabase = getSupabaseAdmin();
+
+  const { data, error } = await supabase
+    .from("admins")
+    .select("username, password_hash, salt")
+    .ilike("username", username.trim())
+    .maybeSingle();
+
+  if (error) throw new Error(error.message);
+  if (!data) return null;
+
   return {
-    username: String(row.username),
-    passwordHash: String(row.password_hash),
-    salt: String(row.salt),
+    username: String(data.username),
+    passwordHash: String(data.password_hash),
+    salt: String(data.salt),
   };
 }
 
@@ -275,20 +249,29 @@ export async function updateAdminPassword(
   passwordHash: string,
   salt: string
 ): Promise<void> {
-  const db = openSqlite();
-  db.prepare(
-    "UPDATE admins SET password_hash = ?, salt = ? WHERE lower(username) = lower(?)"
-  ).run(passwordHash, salt, username.trim());
+  const supabase = getSupabaseAdmin();
+  const { error } = await supabase
+    .from("admins")
+    .update({ password_hash: passwordHash, salt })
+    .ilike("username", username.trim());
+
+  if (error) throw new Error(error.message);
 }
 
 export async function updateStoreSettings(
   patch: Partial<StoreSettings>
 ): Promise<StoreSettings> {
-  const db = openSqlite();
-  const currentRow = db.prepare("SELECT * FROM settings WHERE id = 1").get();
-  if (!currentRow) throw new Error("Settings row missing");
-  const current = mapSettings(currentRow);
+  const supabase = getSupabaseAdmin();
+  await ensureDefaultSettingsAndCategories();
 
+  const { data: currentRow, error: getErr } = await supabase
+    .from("settings")
+    .select("*")
+    .eq("id", 1)
+    .single();
+  if (getErr) throw new Error(getErr.message);
+
+  const current = mapSettings(currentRow as SettingsRow);
   const next: StoreSettings = {
     storeName:
       patch.storeName !== undefined && patch.storeName.trim()
@@ -309,21 +292,21 @@ export async function updateStoreSettings(
     isOpen: patch.isOpen !== undefined ? Boolean(patch.isOpen) : current.isOpen,
   };
 
-  db.prepare(
-    `UPDATE settings
-     SET store_name = ?, tagline = ?, whatsapp_number = ?, maps_url = ?, address = ?, open_hours = ?, delivery_fee_text = ?, is_open = ?
-     WHERE id = 1`
-  ).run(
-    next.storeName,
-    next.tagline,
-    next.whatsappNumber,
-    next.mapsUrl,
-    next.address,
-    next.openHours,
-    next.deliveryFeeText,
-    next.isOpen ? 1 : 0
-  );
+  const { error: updErr } = await supabase
+    .from("settings")
+    .update({
+      store_name: next.storeName,
+      tagline: next.tagline,
+      whatsapp_number: next.whatsappNumber,
+      maps_url: next.mapsUrl,
+      address: next.address,
+      open_hours: next.openHours,
+      delivery_fee_text: next.deliveryFeeText,
+      is_open: next.isOpen,
+    })
+    .eq("id", 1);
 
+  if (updErr) throw new Error(updErr.message);
   return next;
 }
 
@@ -338,55 +321,72 @@ export async function createMenu(input: {
   isAvailable: boolean;
   isFeatured: boolean;
 }): Promise<MenuItem> {
-  const db = openSqlite();
-  const cat = db.prepare("SELECT id FROM categories WHERE id = ?").get(input.categoryId);
+  const supabase = getSupabaseAdmin();
+
+  const { data: cat } = await supabase
+    .from("categories")
+    .select("id")
+    .eq("id", input.categoryId)
+    .maybeSingle();
   if (!cat) throw new Error("CATEGORY_NOT_FOUND");
 
-  const maxRow = db
-    .prepare("SELECT COALESCE(MAX(sort_order), 0) AS max_order FROM menus WHERE category_id = ?")
-    .get(input.categoryId);
-  const sortOrder = Number(maxRow?.max_order || 0) + 1;
+  const { data: lastMenu } = await supabase
+    .from("menus")
+    .select("sort_order")
+    .eq("category_id", input.categoryId)
+    .order("sort_order", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const sortOrder = Number(lastMenu?.sort_order ?? 0) + 1;
   const id = `menu-${crypto.randomBytes(4).toString("hex")}`;
 
-  db.prepare(
-    `INSERT INTO menus
-     (id, category_id, name, description, price, image_url, variant_label, variants_json, is_available, is_featured, sort_order)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(
-    id,
-    input.categoryId,
-    input.name,
-    input.description,
-    input.price,
-    input.imageUrl,
-    input.variantLabel,
-    JSON.stringify(input.variants),
-    input.isAvailable ? 1 : 0,
-    input.isFeatured ? 1 : 0,
-    sortOrder
-  );
+  const { data, error } = await supabase
+    .from("menus")
+    .insert({
+      id,
+      category_id: input.categoryId,
+      name: input.name,
+      description: input.description,
+      price: input.price,
+      image_url: input.imageUrl,
+      variant_label: input.variantLabel,
+      variants: input.variants,
+      is_available: input.isAvailable,
+      is_featured: input.isFeatured,
+      sort_order: sortOrder,
+    })
+    .select("*")
+    .single();
 
-  return {
-    id,
-    ...input,
-    sortOrder,
-  };
+  if (error) throw new Error(error.message);
+  return mapMenu(data as MenuRow);
 }
 
 export async function updateMenu(
   id: string,
   patch: Partial<MenuItem>
 ): Promise<MenuItem | null> {
-  const db = openSqlite();
-  const existingRow = db.prepare("SELECT * FROM menus WHERE id = ?").get(id);
+  const supabase = getSupabaseAdmin();
+
+  const { data: existingRow, error: getErr } = await supabase
+    .from("menus")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+  if (getErr) throw new Error(getErr.message);
   if (!existingRow) return null;
 
-  const current = mapMenu(existingRow);
+  const current = mapMenu(existingRow as MenuRow);
 
   const nextCategoryId =
     patch.categoryId !== undefined ? String(patch.categoryId).trim() : current.categoryId;
-  const catExists = db.prepare("SELECT id FROM categories WHERE id = ?").get(nextCategoryId);
-  if (!catExists) throw new Error("CATEGORY_NOT_FOUND");
+  const { data: cat } = await supabase
+    .from("categories")
+    .select("id")
+    .eq("id", nextCategoryId)
+    .maybeSingle();
+  if (!cat) throw new Error("CATEGORY_NOT_FOUND");
 
   const nextName = patch.name !== undefined ? String(patch.name).trim() : current.name;
   if (!nextName) throw new Error("INVALID_NAME");
@@ -427,166 +427,177 @@ export async function updateMenu(
     sortOrder: patch.sortOrder !== undefined ? Number(patch.sortOrder) : current.sortOrder,
   };
 
-  db.prepare(
-    `UPDATE menus
-     SET category_id = ?, name = ?, description = ?, price = ?, image_url = ?, variant_label = ?, variants_json = ?, is_available = ?, is_featured = ?, sort_order = ?
-     WHERE id = ?`
-  ).run(
-    next.categoryId,
-    next.name,
-    next.description,
-    next.price,
-    next.imageUrl,
-    next.variantLabel,
-    JSON.stringify(next.variants),
-    next.isAvailable ? 1 : 0,
-    next.isFeatured ? 1 : 0,
-    next.sortOrder,
-    id
-  );
+  const { data, error } = await supabase
+    .from("menus")
+    .update({
+      category_id: next.categoryId,
+      name: next.name,
+      description: next.description,
+      price: next.price,
+      image_url: next.imageUrl,
+      variant_label: next.variantLabel,
+      variants: next.variants,
+      is_available: next.isAvailable,
+      is_featured: next.isFeatured,
+      sort_order: next.sortOrder,
+    })
+    .eq("id", id)
+    .select("*")
+    .single();
 
-  return next;
+  if (error) throw new Error(error.message);
+  return mapMenu(data as MenuRow);
 }
 
 export async function deleteMenu(id: string): Promise<boolean> {
-  const db = openSqlite();
-  const res = db.prepare("DELETE FROM menus WHERE id = ?").run(id);
-  return res.changes > 0;
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await supabase
+    .from("menus")
+    .delete()
+    .eq("id", id)
+    .select("id");
+
+  if (error) throw new Error(error.message);
+  return Array.isArray(data) && data.length > 0;
 }
 
 export async function createCategory(input: {
   name: string;
   subtitle: string;
 }): Promise<Category> {
-  const db = openSqlite();
-  const maxRow = db
-    .prepare("SELECT COALESCE(MAX(sort_order), 0) AS max_order FROM categories")
-    .get();
-  const sortOrder = Number(maxRow?.max_order || 0) + 1;
+  const supabase = getSupabaseAdmin();
+
+  const { data: lastCat } = await supabase
+    .from("categories")
+    .select("sort_order")
+    .order("sort_order", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const sortOrder = Number(lastCat?.sort_order ?? 0) + 1;
   const id = `cat-${crypto.randomBytes(4).toString("hex")}`;
 
-  db.prepare("INSERT INTO categories (id, name, subtitle, sort_order) VALUES (?, ?, ?, ?)").run(
-    id,
-    input.name,
-    input.subtitle,
-    sortOrder
-  );
+  const { data, error } = await supabase
+    .from("categories")
+    .insert({
+      id,
+      name: input.name,
+      subtitle: input.subtitle,
+      sort_order: sortOrder,
+    })
+    .select("*")
+    .single();
 
-  return {
-    id,
-    name: input.name,
-    subtitle: input.subtitle,
-    sortOrder,
-  };
+  if (error) throw new Error(error.message);
+  return mapCategory(data as CategoryRow);
 }
 
 export async function updateCategory(
   id: string,
   patch: Partial<Pick<Category, "name" | "subtitle">>
 ): Promise<Category | null> {
-  const db = openSqlite();
-  const existingRow = db.prepare("SELECT * FROM categories WHERE id = ?").get(id);
+  const supabase = getSupabaseAdmin();
+
+  const { data: existingRow, error: getErr } = await supabase
+    .from("categories")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+  if (getErr) throw new Error(getErr.message);
   if (!existingRow) return null;
 
-  const current = mapCategory(existingRow);
+  const current = mapCategory(existingRow as CategoryRow);
   const nextName = patch.name !== undefined ? String(patch.name).trim() : current.name;
   if (!nextName) throw new Error("INVALID_NAME");
 
   const nextSubtitle =
     patch.subtitle !== undefined ? String(patch.subtitle).trim() : current.subtitle || "";
 
-  db.prepare("UPDATE categories SET name = ?, subtitle = ? WHERE id = ?").run(
-    nextName,
-    nextSubtitle,
-    id
-  );
+  const { data, error } = await supabase
+    .from("categories")
+    .update({ name: nextName, subtitle: nextSubtitle })
+    .eq("id", id)
+    .select("*")
+    .single();
 
-  return {
-    ...current,
-    name: nextName,
-    subtitle: nextSubtitle,
-  };
+  if (error) throw new Error(error.message);
+  return mapCategory(data as CategoryRow);
 }
 
 export async function moveCategory(
   id: string,
   direction: "up" | "down"
 ): Promise<Category | null> {
-  const db = openSqlite();
-  const rows = db
-    .prepare("SELECT * FROM categories ORDER BY sort_order ASC, name ASC")
-    .all()
-    .map(mapCategory);
+  const supabase = getSupabaseAdmin();
 
-  const idx = rows.findIndex((c) => c.id === id);
+  const { data: rows, error } = await supabase
+    .from("categories")
+    .select("*")
+    .order("sort_order", { ascending: true })
+    .order("name", { ascending: true });
+  if (error) throw new Error(error.message);
+
+  const list = (rows as CategoryRow[]).map(mapCategory);
+  const idx = list.findIndex((c) => c.id === id);
   if (idx === -1) return null;
 
   const swapIdx = direction === "up" ? idx - 1 : idx + 1;
-  if (swapIdx < 0 || swapIdx >= rows.length) {
-    return rows[idx];
+  if (swapIdx < 0 || swapIdx >= list.length) {
+    return list[idx];
   }
 
-  const current = rows[idx];
-  const neighbor = rows[swapIdx];
+  const current = list[idx];
+  const neighbor = list[swapIdx];
 
-  db.exec("BEGIN");
-  try {
-    db.prepare("UPDATE categories SET sort_order = ? WHERE id = ?").run(
-      neighbor.sortOrder,
-      current.id
-    );
-    db.prepare("UPDATE categories SET sort_order = ? WHERE id = ?").run(
-      current.sortOrder,
-      neighbor.id
-    );
-    db.exec("COMMIT");
-  } catch (err) {
-    db.exec("ROLLBACK");
-    throw err;
-  }
+  await Promise.all([
+    supabase
+      .from("categories")
+      .update({ sort_order: neighbor.sortOrder })
+      .eq("id", current.id),
+    supabase
+      .from("categories")
+      .update({ sort_order: current.sortOrder })
+      .eq("id", neighbor.id),
+  ]);
 
   return { ...current, sortOrder: neighbor.sortOrder };
 }
 
-export async function deleteCategory(id: string): Promise<"OK" | "NOT_FOUND" | `IN_USE:${number}`> {
-  const db = openSqlite();
-  const exists = db.prepare("SELECT id FROM categories WHERE id = ?").get(id);
+export async function deleteCategory(
+  id: string
+): Promise<"OK" | "NOT_FOUND" | `IN_USE:${number}`> {
+  const supabase = getSupabaseAdmin();
+
+  const { data: exists } = await supabase
+    .from("categories")
+    .select("id")
+    .eq("id", id)
+    .maybeSingle();
   if (!exists) return "NOT_FOUND";
 
-  const countRow = db
-    .prepare("SELECT COUNT(*) AS cnt FROM menus WHERE category_id = ?")
-    .get(id);
-  const usedCount = Number(countRow?.cnt || 0);
+  const { count } = await supabase
+    .from("menus")
+    .select("id", { count: "exact", head: true })
+    .eq("category_id", id);
+
+  const usedCount = count ?? 0;
   if (usedCount > 0) return `IN_USE:${usedCount}`;
 
-  db.prepare("DELETE FROM categories WHERE id = ?").run(id);
+  const { error } = await supabase.from("categories").delete().eq("id", id);
+  if (error) throw new Error(error.message);
   return "OK";
 }
 
-function mapFinanceEntry(row: Record<string, unknown>): FinanceEntry {
-  const rawType = String(row.type) === "expense" ? "expense" : "income";
-  const rawMethod = String(row.payment_method || "Cash");
-  const paymentMethod: FinancePaymentMethod =
-    rawMethod === "QRIS" || rawMethod === "Transfer" ? rawMethod : "Cash";
-
-  return {
-    id: String(row.id),
-    entryDate: String(row.entry_date),
-    type: rawType,
-    category: String(row.category),
-    paymentMethod,
-    amount: Number(row.amount),
-    description: String(row.description || ""),
-    createdAt: String(row.created_at),
-  };
-}
-
 export async function listFinanceEntries(): Promise<FinanceEntry[]> {
-  const db = openSqlite();
-  const rows = db
-    .prepare("SELECT * FROM finance_entries ORDER BY entry_date DESC, created_at DESC")
-    .all();
-  return rows.map(mapFinanceEntry);
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await supabase
+    .from("finance_entries")
+    .select("*")
+    .order("entry_date", { ascending: false })
+    .order("created_at", { ascending: false });
+
+  if (error) throw new Error(error.message);
+  return (data as FinanceRow[]).map(mapFinanceEntry);
 }
 
 export async function createFinanceEntry(input: {
@@ -597,41 +608,42 @@ export async function createFinanceEntry(input: {
   amount: number;
   description: string;
 }): Promise<FinanceEntry> {
-  const db = openSqlite();
+  const supabase = getSupabaseAdmin();
   const id = `fin-${crypto.randomBytes(4).toString("hex")}`;
-  const createdAt = new Date().toISOString();
 
-  db.prepare(
-    `INSERT INTO finance_entries
-     (id, entry_date, type, category, payment_method, amount, description, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(
-    id,
-    input.entryDate,
-    input.type,
-    input.category,
-    input.paymentMethod,
-    input.amount,
-    input.description,
-    createdAt
-  );
+  const { data, error } = await supabase
+    .from("finance_entries")
+    .insert({
+      id,
+      entry_date: input.entryDate,
+      type: input.type,
+      category: input.category,
+      payment_method: input.paymentMethod,
+      amount: input.amount,
+      description: input.description,
+    })
+    .select("*")
+    .single();
 
-  return {
-    id,
-    ...input,
-    createdAt,
-  };
+  if (error) throw new Error(error.message);
+  return mapFinanceEntry(data as FinanceRow);
 }
 
 export async function updateFinanceEntry(
   id: string,
   patch: Partial<Omit<FinanceEntry, "id" | "createdAt">>
 ): Promise<FinanceEntry | null> {
-  const db = openSqlite();
-  const row = db.prepare("SELECT * FROM finance_entries WHERE id = ?").get(id);
+  const supabase = getSupabaseAdmin();
+  const { data: row, error: getErr } = await supabase
+    .from("finance_entries")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (getErr) throw new Error(getErr.message);
   if (!row) return null;
 
-  const current = mapFinanceEntry(row);
+  const current = mapFinanceEntry(row as FinanceRow);
   const nextAmount =
     patch.amount !== undefined ? Math.round(Number(patch.amount)) : current.amount;
   if (!Number.isFinite(nextAmount) || nextAmount < 0) {
@@ -665,25 +677,32 @@ export async function updateFinanceEntry(
       ? String(patch.description).trim()
       : current.description;
 
-  db.prepare(
-    `UPDATE finance_entries
-     SET entry_date = ?, type = ?, category = ?, payment_method = ?, amount = ?, description = ?
-     WHERE id = ?`
-  ).run(nextDate, nextType, nextCategory, nextMethod, nextAmount, nextDescription, id);
+  const { data, error } = await supabase
+    .from("finance_entries")
+    .update({
+      entry_date: nextDate,
+      type: nextType,
+      category: nextCategory,
+      payment_method: nextMethod,
+      amount: nextAmount,
+      description: nextDescription,
+    })
+    .eq("id", id)
+    .select("*")
+    .single();
 
-  return {
-    ...current,
-    entryDate: nextDate,
-    type: nextType,
-    category: nextCategory,
-    paymentMethod: nextMethod,
-    amount: nextAmount,
-    description: nextDescription,
-  };
+  if (error) throw new Error(error.message);
+  return mapFinanceEntry(data as FinanceRow);
 }
 
 export async function deleteFinanceEntry(id: string): Promise<boolean> {
-  const db = openSqlite();
-  const res = db.prepare("DELETE FROM finance_entries WHERE id = ?").run(id);
-  return res.changes > 0;
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await supabase
+    .from("finance_entries")
+    .delete()
+    .eq("id", id)
+    .select("id");
+
+  if (error) throw new Error(error.message);
+  return Array.isArray(data) && data.length > 0;
 }

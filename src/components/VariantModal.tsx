@@ -77,7 +77,7 @@ export default function VariantModal({ menu, onClose, onConfirm }: VariantModalP
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5 p-5">
+        <form onSubmit={handleSubmit} className="space-y-4 p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:space-y-5 sm:p-5">
           {menu.variants.length > 0 && (
             <div>
               <p className="mb-2.5 text-sm font-semibold text-[#1C1412]">

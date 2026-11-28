@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  BookOpen,
   Clock,
   MapPin,
   Minus,
@@ -18,6 +19,7 @@ import { formatRupiah, normalizeWhatsAppNumber } from "@/lib/whatsapp";
 import type { CartItem, MenuItem, PublicStoreData } from "@/types/menu";
 import VariantModal from "./VariantModal";
 import CheckoutDrawer from "./CheckoutDrawer";
+import BrochureModal from "./BrochureModal";
 
 const CART_STORAGE_KEY = "dapoer_rosita_cart_v1";
 
@@ -34,6 +36,7 @@ export default function StorefrontClient({ initialData }: StorefrontClientProps)
   const [hydrated, setHydrated] = useState<boolean>(false);
   const [activeVariantMenu, setActiveVariantMenu] = useState<MenuItem | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState<boolean>(false);
+  const [brochureOpen, setBrochureOpen] = useState<boolean>(false);
   const [lightboxImage, setLightboxImage] = useState<{ src: string; alt: string } | null>(null);
 
   // Restore cart from localStorage on client
@@ -218,25 +221,25 @@ export default function StorefrontClient({ initialData }: StorefrontClientProps)
   const clearCart = () => setCart([]);
 
   return (
-    <div className={`min-h-screen ${totalItems > 0 ? "pb-28" : "pb-12"}`}>
+    <div className={`min-h-[100dvh] ${totalItems > 0 ? "pb-28" : "pb-10"}`}>
       {/* Top Navbar */}
       <header className="bg-[#1A1210] text-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
-          <div className="flex items-center gap-2.5">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3.5 py-3 sm:px-6 sm:py-3.5">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
             <img
               src="/logo.png"
               alt={`Logo ${settings.storeName}`}
               width={44}
               height={44}
-              className="h-11 w-11 shrink-0 object-contain drop-shadow-sm"
+              className="h-9 w-9 shrink-0 object-contain drop-shadow-sm sm:h-11 sm:w-11"
             />
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-display text-lg font-extrabold tracking-tight text-white">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <span className="truncate font-display text-base font-extrabold tracking-tight text-white sm:text-lg">
                   {settings.storeName}
                 </span>
                 <span
-                  className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                  className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-bold sm:text-[11px] ${
                     settings.isOpen
                       ? "bg-emerald-500/20 text-emerald-300"
                       : "bg-red-500/25 text-red-200"
@@ -248,13 +251,14 @@ export default function StorefrontClient({ initialData }: StorefrontClientProps)
             </div>
           </div>
 
-          <nav className="flex items-center gap-1.5 sm:gap-2">
+          <nav className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {settings.mapsUrl && (
               <a
                 href={settings.mapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-white/10 px-3 text-xs font-semibold text-stone-100 transition hover:bg-white/20"
+                aria-label="Buka Lokasi Google Maps"
+                className="inline-flex h-10 w-10 items-center justify-center gap-1.5 rounded-xl bg-white/10 text-xs font-semibold text-stone-100 transition hover:bg-white/20 sm:w-auto sm:px-3"
               >
                 <MapPin className="h-4 w-4 text-amber-400" />
                 <span className="hidden sm:inline">Lokasi Maps</span>
@@ -264,14 +268,16 @@ export default function StorefrontClient({ initialData }: StorefrontClientProps)
               href={`https://wa.me/${normalizeWhatsAppNumber(settings.whatsappNumber)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-white/10 px-3 text-xs font-semibold text-stone-100 transition hover:bg-white/20"
+              aria-label={`Chat WhatsApp ${settings.whatsappNumber}`}
+              className="inline-flex h-10 w-10 items-center justify-center gap-1.5 rounded-xl bg-white/10 text-xs font-semibold text-stone-100 transition hover:bg-white/20 sm:w-auto sm:px-3"
             >
               <Phone className="h-4 w-4 text-emerald-400" />
               <span className="hidden sm:inline">{settings.whatsappNumber}</span>
             </a>
             <Link
               href="/admin"
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-white/15 px-3 text-xs font-semibold text-stone-300 transition hover:bg-white/10 hover:text-white"
+              aria-label="Halaman Admin Warung"
+              className="inline-flex h-10 w-10 items-center justify-center gap-1.5 rounded-xl border border-white/15 text-xs font-semibold text-stone-300 transition hover:bg-white/10 hover:text-white sm:w-auto sm:px-3"
               title="Halaman Admin Warung"
             >
               <Settings className="h-4 w-4" />
@@ -280,31 +286,39 @@ export default function StorefrontClient({ initialData }: StorefrontClientProps)
           </nav>
         </div>
 
-        {/* Hero Banner */}
+        {/* Hero Banner (ringkas di HP agar menu langsung terlihat) */}
         <div className="border-t border-white/10 bg-gradient-to-br from-[#241411] via-[#5A1412] to-[#991B1B]">
-          <div className="mx-auto max-w-6xl px-4 py-7 sm:px-6 sm:py-10">
-            <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:gap-7">
+          <div className="mx-auto max-w-6xl px-3.5 py-5 sm:px-6 sm:py-9">
+            <div className="flex items-center gap-3.5 sm:gap-7">
               <img
                 src="/logo.png"
                 alt={`Logo ${settings.storeName}`}
                 width={120}
                 height={120}
                 fetchPriority="high"
-                className="h-24 w-24 shrink-0 object-contain drop-shadow-lg sm:h-32 sm:w-32"
+                className="h-20 w-20 shrink-0 object-contain drop-shadow-lg sm:h-32 sm:w-32"
               />
-              <div className="max-w-2xl">
-                <h1 className="font-display text-2xl font-extrabold leading-tight text-white sm:text-4xl">
+              <div className="min-w-0 max-w-2xl flex-1">
+                <h1 className="font-display text-xl font-extrabold leading-tight text-white sm:text-4xl">
                   {settings.storeName}
                 </h1>
-                <p className="mt-1.5 text-sm font-semibold text-amber-300 sm:text-base">
+                <p className="mt-1 text-xs font-semibold text-amber-300 sm:mt-1.5 sm:text-base">
                   {settings.tagline}
                 </p>
-                <p className="mt-2 text-sm text-stone-200/90">
+                <p className="mt-1.5 hidden text-sm text-stone-200/90 sm:block">
                   Pilih menu dan jumlah pesanan di bawah ini, lalu kirim pesanan rapi langsung ke WhatsApp kami.
                 </p>
 
-                <div className="mt-4 flex flex-wrap items-center gap-2 text-xs font-medium text-stone-100">
-                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-black/30 px-3 py-1.5">
+                <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-stone-100 sm:mt-4 sm:gap-2 sm:text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setBrochureOpen(true)}
+                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-amber-400 px-3 py-1 font-bold text-[#1A1210] shadow-sm transition hover:bg-amber-300 active:scale-[0.98] sm:min-h-[36px] sm:px-3.5"
+                  >
+                    <BookOpen className="h-3.5 w-3.5" />
+                    Brosur Menu
+                  </button>
+                  <span className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-black/30 px-2.5 py-1 sm:min-h-[36px] sm:gap-1.5 sm:px-3">
                     <Clock className="h-3.5 w-3.5 text-amber-300" />
                     {settings.openHours}
                   </span>
@@ -313,10 +327,10 @@ export default function StorefrontClient({ initialData }: StorefrontClientProps)
                       href={settings.mapsUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-amber-400/20 px-3 py-1.5 text-amber-200 underline-offset-2 hover:bg-amber-400/30 hover:underline"
+                      className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-white/15 px-2.5 py-1 text-stone-100 transition hover:bg-white/25 sm:min-h-[36px] sm:gap-1.5 sm:px-3"
                     >
-                      <MapPin className="h-3.5 w-3.5" />
-                      Buka Google Maps
+                      <MapPin className="h-3.5 w-3.5 text-amber-300" />
+                      Google Maps
                     </a>
                   )}
                 </div>
@@ -406,7 +420,23 @@ export default function StorefrontClient({ initialData }: StorefrontClientProps)
 
       {/* Main Catalog */}
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-        {groupedSections.length === 0 ? (
+        {menus.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-stone-300 bg-white px-6 py-14 text-center">
+            <UtensilsCrossed className="mx-auto h-10 w-10 text-stone-300" />
+            <p className="mt-3 text-base font-bold text-[#1C1412]">
+              Daftar menu masih kosong
+            </p>
+            <p className="mt-1 text-sm text-stone-500">
+              Tambahkan menu makanan, harga, dan fotonya melalui halaman Admin.
+            </p>
+            <Link
+              href="/admin"
+              className="mt-4 inline-flex min-h-[42px] items-center rounded-xl bg-red-700 px-5 text-sm font-semibold text-white hover:bg-red-800"
+            >
+              Buka Halaman Admin
+            </Link>
+          </div>
+        ) : groupedSections.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-stone-300 bg-white px-6 py-14 text-center">
             <UtensilsCrossed className="mx-auto h-10 w-10 text-stone-300" />
             <p className="mt-3 text-base font-bold text-[#1C1412]">
@@ -633,26 +663,28 @@ export default function StorefrontClient({ initialData }: StorefrontClientProps)
 
       {/* Floating Cart Bar */}
       {totalItems > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-40 p-3 sm:p-4">
+        <div className="fixed inset-x-0 bottom-0 z-40 px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4">
           <div className="mx-auto max-w-2xl">
             <button
               type="button"
               onClick={() => setCheckoutOpen(true)}
-              className="flex min-h-[58px] w-full items-center justify-between gap-3 rounded-2xl bg-[#15803D] px-4 py-3 text-white shadow-xl shadow-black/20 transition hover:bg-[#166534] active:scale-[0.99]"
+              className="flex min-h-[58px] w-full items-center justify-between gap-2.5 rounded-2xl bg-[#15803D] px-3.5 py-2.5 text-white shadow-xl shadow-black/20 transition hover:bg-[#166534] active:scale-[0.99] sm:px-4 sm:py-3"
             >
-              <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 font-extrabold">
+              <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-sm font-extrabold sm:h-10 sm:w-10 sm:text-base">
                   {totalItems}
                 </span>
-                <div className="text-left">
-                  <p className="text-xs font-medium text-emerald-100">
+                <div className="min-w-0 text-left">
+                  <p className="truncate text-[11px] font-medium text-emerald-100 sm:text-xs">
                     Total Pesanan (belum ongkir)
                   </p>
-                  <p className="text-base font-extrabold">{formatRupiah(totalPrice)}</p>
+                  <p className="truncate text-sm font-extrabold sm:text-base">
+                    {formatRupiah(totalPrice)}
+                  </p>
                 </div>
               </div>
 
-              <span className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-extrabold text-[#15803D] sm:text-sm">
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-extrabold text-[#15803D] sm:px-3.5 sm:text-sm">
                 <ShoppingBag className="h-4 w-4" />
                 Checkout WA
               </span>
@@ -660,6 +692,9 @@ export default function StorefrontClient({ initialData }: StorefrontClientProps)
           </div>
         </div>
       )}
+
+      {/* Brosur Menu Modal */}
+      <BrochureModal open={brochureOpen} onClose={() => setBrochureOpen(false)} />
 
       {/* Variant Picker Modal */}
       <VariantModal

@@ -1,9 +1,10 @@
 import fs from "fs/promises";
 import path from "path";
 import { NextResponse } from "next/server";
-import { UPLOADS_DIR } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
+
+const UPLOADS_DIR = path.join(process.cwd(), "uploads");
 
 const MIME_BY_EXT: Record<string, string> = {
   ".jpg": "image/jpeg",

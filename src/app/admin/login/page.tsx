@@ -40,18 +40,18 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#FAF6F0] px-4 py-10">
+    <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-[#FAF6F0] px-4 py-8">
       <div className="w-full max-w-sm">
         <Link
           href="/"
-          className="mb-6 inline-flex items-center gap-1.5 text-sm font-semibold text-stone-600 hover:text-red-700"
+          className="mb-5 inline-flex min-h-[40px] items-center gap-1.5 text-sm font-semibold text-stone-600 hover:text-red-700"
         >
           <ArrowLeft className="h-4 w-4" />
           Kembali ke Halaman Menu
         </Link>
 
         <div className="overflow-hidden rounded-2xl border border-[#E8DFD3] bg-white shadow-sm">
-          <div className="bg-[#1A1210] px-6 py-5 text-white">
+          <div className="bg-[#1A1210] px-5 py-4 text-white sm:px-6 sm:py-5">
             <div className="flex items-center gap-3">
               <img
                 src="/logo.png"
@@ -60,14 +60,14 @@ export default function AdminLoginPage() {
                 height={48}
                 className="h-12 w-12 shrink-0 object-contain"
               />
-              <div>
-                <h1 className="font-display text-lg font-extrabold">Admin Dapoer Rosita</h1>
-                <p className="text-xs text-stone-300">Kelola menu, harga, stok &amp; foto</p>
+              <div className="min-w-0">
+                <h1 className="truncate font-display text-lg font-extrabold">Admin Dapoer Rosita</h1>
+                <p className="text-xs text-stone-300">Kelola menu, foto &amp; keuangan</p>
               </div>
             </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4 p-6">
+          <form onSubmit={handleSubmit} className="space-y-4 p-5 sm:p-6">
             <div>
               <label
                 htmlFor="admin-username"

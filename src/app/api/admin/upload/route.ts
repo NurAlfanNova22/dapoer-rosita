@@ -1,9 +1,7 @@
 import crypto from "crypto";
-import fs from "fs/promises";
-import path from "path";
 import { NextResponse } from "next/server";
 import { getAuthenticatedAdmin } from "@/lib/auth";
-import { UPLOADS_DIR } from "@/lib/db";
+import { getSupabaseAdmin, MENU_IMAGES_BUCKET } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +25,10 @@ export async function POST(request: Request) {
     const file = formData.get("file");
 
     if (!(file instanceof File)) {
-      return NextResponse.json({ error: "File gambar tidak ditemukan." }, { status: 400 });
+      return NextResponse.json(
+        { error: "File gambar tidak ditemukan." },
+        { status: 400 }
+      );
     }
 
     const ext = ALLOWED_TYPES[file.type];
@@ -45,14 +46,47 @@ export async function POST(request: Request) {
       );
     }
 
-    await fs.mkdir(UPLOADS_DIR, { recursive: true });
+    const supabase = getSupabaseAdmin();
+
+    // Pastikan bucket public menu-images sudah ada
+    const { data: buckets } = await supabase.storage.listBuckets();
+    const bucketExists = buckets?.some((b) => b.id === MENU_IMAGES_BUCKET);
+    if (!bucketExists) {
+      await supabase.storage.createBucket(MENU_IMAGES_BUCKET, {
+        public: true,
+        fileSizeLimit: MAX_SIZE_BYTES,
+        allowedMimeTypes: Object.keys(ALLOWED_TYPES),
+      });
+    }
+
     const filename = `menu-${Date.now()}-${crypto.randomBytes(4).toString("hex")}${ext}`;
     const buffer = Buffer.from(await file.arrayBuffer());
-    await fs.writeFile(path.join(UPLOADS_DIR, filename), buffer);
 
-    return NextResponse.json({ imageUrl: `/api/images/${filename}` }, { status: 201 });
+    const { error: uploadError } = await supabase.storage
+      .from(MENU_IMAGES_BUCKET)
+      .upload(filename, buffer, {
+        contentType: file.type,
+        upsert: false,
+      });
+
+    if (uploadError) {
+      console.error("Supabase upload error:", uploadError);
+      return NextResponse.json(
+        { error: `Gagal mengunggah ke Supabase Storage: ${uploadError.message}` },
+        { status: 500 }
+      );
+    }
+
+    const { data: urlData } = supabase.storage
+      .from(MENU_IMAGES_BUCKET)
+      .getPublicUrl(filename);
+
+    return NextResponse.json({ imageUrl: urlData.publicUrl }, { status: 201 });
   } catch (error) {
     console.error("POST /api/admin/upload failed:", error);
-    return NextResponse.json({ error: "Gagal mengunggah foto." }, { status: 500 });
+    return NextResponse.json(
+      { error: "Gagal mengunggah foto." },
+      { status: 500 }
+    );
   }
 }

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
@@ -16,6 +16,13 @@ const bodyFont = Plus_Jakarta_Sans({
   display: "swap",
 });
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#1A1210",
+};
+
 export const metadata: Metadata = {
   title: "Dapoer Rosita | Pesan Menu Online via WhatsApp",
   description:
@@ -28,8 +35,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" className={`${displayFont.variable} ${bodyFont.variable}`}>
-      <body className="min-h-screen bg-[#FAF6F0] text-[#1C1412] antialiased selection:bg-red-700 selection:text-white">
+    <html
+      lang="id"
+      className={`${displayFont.variable} ${bodyFont.variable} overflow-x-clip`}
+    >
+      <body className="min-h-screen overflow-x-clip bg-[#FAF6F0] text-[#1C1412] antialiased selection:bg-red-700 selection:text-white">
         {children}
       </body>
     </html>

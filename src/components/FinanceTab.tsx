@@ -322,31 +322,33 @@ export default function FinanceTab({
   const parsedAmount = Number(amount);
 
   return (
-    <section className="space-y-6">
+    <section className="space-y-4 sm:space-y-6">
       {/* Period & Export Bar */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-[#E8DFD3] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-2">
-          {(
-            [
-              { id: "today", label: "Hari Ini" },
-              { id: "7days", label: "7 Hari" },
-              { id: "month", label: "Per Bulan" },
-              { id: "all", label: "Semua" },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setPeriod(tab.id)}
-              className={`min-h-[38px] rounded-xl px-3.5 text-xs font-bold transition ${
-                period === tab.id
-                  ? "bg-[#1A1210] text-white"
-                  : "border border-stone-200 bg-white text-stone-700 hover:bg-stone-50"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+      <div className="flex flex-col gap-2.5 rounded-2xl border border-[#E8DFD3] bg-white p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          <div className="grid grid-cols-4 gap-1.5 sm:flex sm:flex-wrap sm:gap-2">
+            {(
+              [
+                { id: "today", label: "Hari Ini" },
+                { id: "7days", label: "7 Hari" },
+                { id: "month", label: "Bulan" },
+                { id: "all", label: "Semua" },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setPeriod(tab.id)}
+                className={`min-h-[40px] rounded-xl px-2 text-xs font-bold transition sm:px-3.5 ${
+                  period === tab.id
+                    ? "bg-[#1A1210] text-white"
+                    : "border border-stone-200 bg-white text-stone-700 hover:bg-stone-50"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
 
           {period === "month" && (
             <input
@@ -354,7 +356,7 @@ export default function FinanceTab({
               value={selectedMonth}
               onChange={(e) => setSelectedMonth(e.target.value)}
               aria-label="Pilih bulan laporan"
-              className="min-h-[38px] rounded-xl border border-stone-300 bg-white px-3 text-xs font-semibold text-[#1C1412] focus:border-red-700 focus:outline-none"
+              className="min-h-[40px] w-full rounded-xl border border-stone-300 bg-white px-3 text-xs font-semibold text-[#1C1412] focus:border-red-700 focus:outline-none sm:w-auto"
             />
           )}
         </div>
@@ -362,7 +364,7 @@ export default function FinanceTab({
         <button
           type="button"
           onClick={handleExportCsv}
-          className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3.5 text-xs font-bold text-stone-700 hover:bg-stone-100"
+          className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3.5 text-xs font-bold text-stone-700 hover:bg-stone-100 sm:w-auto"
         >
           <Download className="h-4 w-4" />
           Export CSV / Excel
@@ -370,55 +372,54 @@ export default function FinanceTab({
       </div>
 
       {/* Financial Summary Cards */}
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-        <div className="rounded-2xl border border-emerald-200 bg-white p-4">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-stone-500">Total Pemasukan</span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5">
+        <div className="rounded-2xl border border-emerald-200 bg-white p-3.5 sm:p-4">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[11px] font-semibold text-stone-500 sm:text-xs">Pemasukan</span>
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 sm:h-8 sm:w-8">
               <ArrowDownLeft className="h-4 w-4" />
             </span>
           </div>
-          <p className="mt-2 font-display text-2xl font-extrabold text-emerald-700">
+          <p className="mt-1.5 truncate font-display text-lg font-extrabold text-emerald-700 sm:mt-2 sm:text-2xl">
             {formatRupiah(summary.income)}
           </p>
-          <p className="mt-1 text-xs text-stone-500">
-            {summary.incomeCount} transaksi masuk
+          <p className="mt-0.5 text-[11px] text-stone-500 sm:mt-1 sm:text-xs">
+            {summary.incomeCount} transaksi
           </p>
         </div>
 
-        <div className="rounded-2xl border border-red-200 bg-white p-4">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-stone-500">Total Pengeluaran</span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-50 text-red-700">
+        <div className="rounded-2xl border border-red-200 bg-white p-3.5 sm:p-4">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[11px] font-semibold text-stone-500 sm:text-xs">Pengeluaran</span>
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-red-50 text-red-700 sm:h-8 sm:w-8">
               <ArrowUpRight className="h-4 w-4" />
             </span>
           </div>
-          <p className="mt-2 font-display text-2xl font-extrabold text-red-700">
+          <p className="mt-1.5 truncate font-display text-lg font-extrabold text-red-700 sm:mt-2 sm:text-2xl">
             {formatRupiah(summary.expense)}
           </p>
-          <p className="mt-1 text-xs text-stone-500">
-            {summary.expenseCount} transaksi keluar
+          <p className="mt-0.5 text-[11px] text-stone-500 sm:mt-1 sm:text-xs">
+            {summary.expenseCount} transaksi
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[#E8DFD3] bg-white p-4">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-stone-500">Saldo / Laba Bersih</span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-800">
+        <div className="col-span-2 rounded-2xl border border-[#E8DFD3] bg-white p-3.5 sm:col-span-1 sm:p-4">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[11px] font-semibold text-stone-500 sm:text-xs">Saldo / Laba Bersih</span>
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-800 sm:h-8 sm:w-8">
               <Wallet className="h-4 w-4" />
             </span>
           </div>
           <p
-            className={`mt-2 font-display text-2xl font-extrabold ${
+            className={`mt-1.5 font-display text-xl font-extrabold sm:mt-2 sm:text-2xl ${
               summary.balance >= 0 ? "text-[#1C1412]" : "text-red-700"
             }`}
           >
             {summary.balance < 0 ? "-" : ""}
             {formatRupiah(Math.abs(summary.balance))}
           </p>
-          <p className="mt-1 text-xs text-stone-500">
-            Pemasukan: Cash {formatRupiah(summary.incomeCash)} · QRIS{" "}
-            {formatRupiah(summary.incomeQris)}
+          <p className="mt-1 text-[11px] text-stone-500 sm:text-xs">
+            Cash {formatRupiah(summary.incomeCash)} · QRIS {formatRupiah(summary.incomeQris)}
             {summary.incomeTransfer > 0
               ? ` · Transfer ${formatRupiah(summary.incomeTransfer)}`
               : ""}
@@ -611,16 +612,16 @@ export default function FinanceTab({
 
         {/* Riwayat Transaksi */}
         <div className="space-y-3 lg:col-span-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E8DFD3] bg-white px-4 py-3">
+          <div className="flex flex-col gap-2.5 rounded-2xl border border-[#E8DFD3] bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <h3 className="text-sm font-bold text-[#1C1412]">
               Riwayat Transaksi ({filteredEntries.length})
             </h3>
-            <div className="flex items-center gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
               <select
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value as TypeFilter)}
                 aria-label="Filter jenis transaksi"
-                className="rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-700"
+                className="min-w-0 w-full rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-xs font-semibold text-stone-700 sm:w-auto sm:py-1.5"
               >
                 <option value="all">Semua Jenis</option>
                 <option value="income">Pemasukan</option>
@@ -630,7 +631,7 @@ export default function FinanceTab({
                 value={methodFilter}
                 onChange={(e) => setMethodFilter(e.target.value as MethodFilter)}
                 aria-label="Filter metode pembayaran"
-                className="rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-700"
+                className="min-w-0 w-full rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-xs font-semibold text-stone-700 sm:w-auto sm:py-1.5"
               >
                 <option value="all">Semua Metode</option>
                 <option value="Cash">Cash</option>
