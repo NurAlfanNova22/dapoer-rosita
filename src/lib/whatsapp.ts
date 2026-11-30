@@ -52,13 +52,6 @@ export function buildWhatsAppOrderMessage(
   messageLines.push(
     `* Nama pemesan : ${form.customerName.trim()}`,
     `* Di antar/di ambil : ${form.orderType}`,
-  );
-
-  if (form.orderType === "Diantar") {
-    messageLines.push(`* Jam diantar : ${form.deliveryTime.trim() || "-"}`);
-  }
-
-  messageLines.push(
     `* Alamat pengantaran : ${addressValue}`,
   );
 

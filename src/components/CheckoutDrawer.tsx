@@ -61,7 +61,6 @@ export default function CheckoutDrawer({
     deliveryAddress: "",
     houseMarker: "",
     deliveryMapsLink: "",
-    deliveryTime: "",
     paymentMethod: "Cash",
     notes: "",
   });
@@ -107,7 +106,6 @@ export default function CheckoutDrawer({
               ? form.deliveryAddress || "(Nama jalan / gang / RT RW / patokan)"
               : "-",
           houseMarker: form.houseMarker || "(Ciri-ciri rumah)",
-          deliveryTime: form.deliveryTime || "(Jam diantar)",
         },
         settings.storeName
       ),
@@ -238,22 +236,6 @@ export default function CheckoutDrawer({
     if (!form.customerName.trim()) {
       setErrorMsg("Nama pemesan wajib diisi.");
       return false;
-    }
-    if (form.orderType === "Diantar" && !form.deliveryTime.trim()) {
-      setErrorMsg("Jam diantar wajib diisi untuk pesan antar.");
-      return false;
-    }
-    if (form.orderType === "Diantar" && form.deliveryTime.trim()) {
-      const [hours, minutes] = form.deliveryTime.split(':').map(Number);
-      const now = new Date();
-      const selected = new Date();
-      selected.setHours(hours, minutes, 0, 0);
-
-      // Jika waktu yang dipilih kurang dari 30 menit dari sekarang
-      if (selected.getTime() - now.getTime() < 30 * 60000) {
-        setErrorMsg("Jam pengantaran minimal 30 menit dari sekarang untuk proses memasak.");
-        return false;
-      }
     }
     if (form.orderType === "Diantar" && !form.deliveryAddress.trim()) {
       setErrorMsg("Alamat pengantaran wajib diisi untuk pesan antar.");
@@ -508,29 +490,6 @@ export default function CheckoutDrawer({
                     </button>
                   </div>
                 </div>
-
-                {form.orderType === "Diantar" && (
-                  <div>
-                    <label
-                      htmlFor="checkout-time"
-                      className="mb-1.5 block text-sm font-semibold text-[#1C1412]"
-                    >
-                      Jam Diantar <span className="text-red-600">*</span>
-                    </label>
-                    <input
-                      id="checkout-time"
-                      type="time"
-                      required
-                      value={form.deliveryTime}
-                      onChange={(e) => setForm({ ...form, deliveryTime: e.target.value })}
-                      className="w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-[#1C1412] focus:border-red-700 focus:outline-none focus:ring-2 focus:ring-red-700/20"
-                    />
-                    <p className="mt-1.5 text-xs text-stone-500">
-                      Jam pesanan ingin sampai di alamat kamu. <br />
-                      <span className="font-semibold text-red-700">Minimal 30 menit dari sekarang untuk proses memasak.</span>
-                    </p>
-                  </div>
-                )}
 
                 {form.orderType === "Diantar" && (
                   <div>
