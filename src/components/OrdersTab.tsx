@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { Search, Trash2, MapPin, ExternalLink, Calendar, User, ShoppingBag } from "lucide-react";
 import { formatRupiah } from "@/lib/whatsapp";
 import type { Order } from "@/types/menu";
