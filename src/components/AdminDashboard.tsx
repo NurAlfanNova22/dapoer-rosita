@@ -15,39 +15,40 @@ import {
   Plus,
   Search,
   Settings,
+  ShoppingBag,
   Trash2,
   UtensilsCrossed,
-  Wallet,
 } from "lucide-react";
 import { formatRupiah } from "@/lib/whatsapp";
 import type {
   Category,
-  FinanceEntry,
   MenuItem,
+  Order,
   PublicStoreData,
   StoreSettings,
 } from "@/types/menu";
 import MenuFormModal from "./MenuFormModal";
-import FinanceTab from "./FinanceTab";
+import OrdersTab from "./OrdersTab";
 
 interface AdminDashboardProps {
   initialData: PublicStoreData;
-  initialFinanceEntries: FinanceEntry[];
+  initialOrders: Order[];
   username: string;
 }
 
-type AdminTab = "menus" | "finance" | "categories" | "settings";
+type AdminTab = "menus" | "orders" | "categories" | "settings";
 type PhotoFilter = "all" | "with-photo" | "without-photo";
 
 export default function AdminDashboard({
   initialData,
-  initialFinanceEntries,
+  initialOrders,
   username,
 }: AdminDashboardProps) {
   const router = useRouter();
   const [settings, setSettings] = useState<StoreSettings>(initialData.settings);
   const [categories, setCategories] = useState<Category[]>(initialData.categories);
   const [menus, setMenus] = useState<MenuItem[]>(initialData.menus);
+  const [orders, setOrders] = useState<Order[]>(initialOrders);
 
   const [activeTab, setActiveTab] = useState<AdminTab>("menus");
   const [searchQuery, setSearchQuery] = useState("");
@@ -424,16 +425,16 @@ export default function AdminDashboard({
           <button
             type="button"
             role="tab"
-            aria-selected={activeTab === "finance"}
-            onClick={() => setActiveTab("finance")}
+            aria-selected={activeTab === "orders"}
+            onClick={() => setActiveTab("orders")}
             className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl px-4 text-sm font-bold transition ${
-              activeTab === "finance"
+              activeTab === "orders"
                 ? "bg-red-700 text-white"
                 : "border border-[#E5DBCE] bg-white text-stone-700 hover:border-red-300"
             }`}
           >
-            <Wallet className="h-4 w-4" />
-            Keuangan
+            <ShoppingBag className="h-4 w-4" />
+            Riwayat Pesanan
           </button>
 
           <button
@@ -635,10 +636,10 @@ export default function AdminDashboard({
           </section>
         )}
 
-        {/* TAB 2: KEUANGAN */}
-        {activeTab === "finance" && (
-          <FinanceTab
-            initialEntries={initialFinanceEntries}
+        {/* TAB 2: ORDERS */}
+        {activeTab === "orders" && (
+          <OrdersTab
+            initialOrders={orders}
             onToast={showToast}
             onError={setActionError}
           />
@@ -932,7 +933,7 @@ export default function AdminDashboard({
           {(
             [
               { id: "menus", label: "Menu", icon: UtensilsCrossed },
-              { id: "finance", label: "Keuangan", icon: Wallet },
+              { id: "orders", label: "Pesanan", icon: ShoppingBag },
               { id: "categories", label: "Kategori", icon: FolderOpen },
               { id: "settings", label: "Toko", icon: Settings },
             ] as const
