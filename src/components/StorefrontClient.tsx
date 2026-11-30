@@ -479,7 +479,7 @@ export default function StorefrontClient({ initialData }: StorefrontClientProps)
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
                   {items.map((menu) => {
                     const qtyInCart = countByMenuId.get(menu.id) || 0;
                     const hasVariants = menu.variants.length > 0;
@@ -488,7 +488,7 @@ export default function StorefrontClient({ initialData }: StorefrontClientProps)
                     return (
                       <article
                         key={menu.id}
-                        className={`flex flex-col justify-between rounded-2xl border bg-white p-4 transition ${
+                        className={`flex flex-col rounded-2xl border bg-white transition overflow-hidden ${
                           !menu.isAvailable
                             ? "border-stone-200 opacity-65"
                             : qtyInCart > 0
@@ -496,10 +496,30 @@ export default function StorefrontClient({ initialData }: StorefrontClientProps)
                               : "border-[#E8DFD3] hover:border-amber-400/80"
                         }`}
                       >
-                        <div className="flex items-start justify-between gap-3.5">
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <h3 className="text-base font-bold leading-snug text-[#1C1412]">
+                        {/* Image at Top */}
+                        {menu.imageUrl && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setLightboxImage({ src: menu.imageUrl!, alt: menu.name })
+                            }
+                            className="group relative aspect-square w-full shrink-0 overflow-hidden bg-stone-100"
+                            aria-label={`Perbesar foto ${menu.name}`}
+                          >
+                            <img
+                              src={menu.imageUrl}
+                              alt={menu.name}
+                              loading="lazy"
+                              className="h-full w-full object-cover transition duration-200 group-hover:scale-105"
+                            />
+                          </button>
+                        )}
+
+                        {/* Details Area */}
+                        <div className="flex flex-1 flex-col p-3.5">
+                          <div className="flex flex-col gap-1 flex-1">
+                            <div className="flex flex-wrap items-center gap-1">
+                              <h3 className="text-sm font-bold leading-snug text-[#1C1412] line-clamp-2">
                                 {menu.name}
                               </h3>
                               {menu.isFeatured && menu.isAvailable && (
@@ -527,84 +547,58 @@ export default function StorefrontClient({ initialData }: StorefrontClientProps)
                             )}
                           </div>
 
-                          {menu.imageUrl && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setLightboxImage({ src: menu.imageUrl!, alt: menu.name })
-                              }
-                              className="group relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-stone-200 bg-stone-100"
-                              aria-label={`Perbesar foto ${menu.name}`}
-                            >
-                              <img
-                                src={menu.imageUrl}
-                                alt={menu.name}
-                                width={96}
-                                height={96}
-                                loading="lazy"
-                                className="h-full w-full object-cover transition duration-200 group-hover:scale-105"
-                              />
-                            </button>
-                          )}
-                        </div>
-
-                        <div className="mt-4 flex items-center justify-between gap-3 border-t border-stone-100 pt-3">
-                          <span className="text-base font-extrabold text-red-700">
-                            {formatRupiah(menu.price)}
-                          </span>
-
-                          {disabled ? (
-                            <span className="rounded-xl bg-stone-100 px-3 py-2 text-xs font-semibold text-stone-500">
-                              {!menu.isAvailable ? "Stok Habis" : "Warung Tutup"}
+                          {/* Price + Button Area */}
+                          <div className="mt-4 flex items-center justify-between gap-2">
+                            <span className="text-sm font-extrabold text-red-700">
+                              {formatRupiah(menu.price)}
                             </span>
-                          ) : hasVariants ? (
-                            <div className="flex items-center gap-2">
-                              {qtyInCart > 0 && (
-                                <span className="rounded-lg bg-red-50 px-2 py-1 text-xs font-bold text-red-700">
-                                  {qtyInCart} di keranjang
-                                </span>
-                              )}
+
+                            {disabled ? (
+                              <span className="rounded-lg bg-stone-100 px-2.5 py-1.5 text-[11px] font-semibold text-stone-500">
+                                {!menu.isAvailable ? "Habis" : "Tutup"}
+                              </span>
+                            ) : hasVariants ? (
                               <button
                                 type="button"
                                 onClick={() => setActiveVariantMenu(menu)}
-                                className="flex min-h-[40px] items-center gap-1 rounded-xl bg-red-700 px-3.5 text-xs font-bold text-white transition hover:bg-red-800 active:scale-[0.98]"
+                                className="flex min-h-[36px] items-center gap-1 rounded-lg bg-red-700 px-3 text-xs font-bold text-white transition hover:bg-red-800 active:scale-[0.98]"
                               >
                                 <Plus className="h-3.5 w-3.5" />
-                                <span>{qtyInCart > 0 ? "Tambah" : "Pilih"}</span>
+                                <span>Pilih</span>
                               </button>
-                            </div>
-                          ) : qtyInCart > 0 ? (
-                            <div className="flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => decrementSimpleItem(menu)}
-                                aria-label={`Kurangi ${menu.name}`}
-                                className="flex h-10 w-10 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-700 transition hover:bg-red-100"
-                              >
-                                <Minus className="h-4 w-4" />
-                              </button>
-                              <span className="w-7 text-center text-sm font-bold text-[#1C1412]">
-                                {qtyInCart}
-                              </span>
+                            ) : qtyInCart > 0 ? (
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => decrementSimpleItem(menu)}
+                                  aria-label={`Kurangi ${menu.name}`}
+                                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-700 transition hover:bg-red-100"
+                                >
+                                  <Minus className="h-3.5 w-3.5" />
+                                </button>
+                                <span className="w-6 text-center text-sm font-bold text-[#1C1412]">
+                                  {qtyInCart}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => addSimpleItem(menu)}
+                                  aria-label={`Tambah ${menu.name}`}
+                                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-700 text-white transition hover:bg-red-800"
+                                >
+                                  <Plus className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            ) : (
                               <button
                                 type="button"
                                 onClick={() => addSimpleItem(menu)}
-                                aria-label={`Tambah ${menu.name}`}
-                                className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-700 text-white transition hover:bg-red-800"
+                                className="flex min-h-[36px] items-center gap-1 rounded-lg border border-red-700 bg-white px-3 text-xs font-bold text-red-700 transition hover:bg-red-700 hover:text-white active:scale-[0.98]"
                               >
-                                <Plus className="h-4 w-4" />
+                                <Plus className="h-3.5 w-3.5" />
+                                <span>Tambah</span>
                               </button>
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => addSimpleItem(menu)}
-                              className="flex min-h-[40px] items-center gap-1 rounded-xl border border-red-700 bg-white px-3.5 text-xs font-bold text-red-700 transition hover:bg-red-700 hover:text-white active:scale-[0.98]"
-                            >
-                              <Plus className="h-3.5 w-3.5" />
-                              <span>Tambah</span>
-                            </button>
-                          )}
+                            )}
+                          </div>
                         </div>
                       </article>
                     );
