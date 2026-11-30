@@ -45,7 +45,12 @@ export default function AdminDashboard({
   username,
 }: AdminDashboardProps) {
   const router = useRouter();
-  const [isMounted, setIsMounted] = useState(false);
+export default function AdminDashboard({
+  initialData,
+  initialOrders,
+  username,
+}: AdminDashboardProps) {
+  const router = useRouter();
   const [settings, setSettings] = useState<StoreSettings>(initialData.settings);
   const [categories, setCategories] = useState<Category[]>(initialData.categories);
   const [menus, setMenus] = useState<MenuItem[]>(initialData.menus);
@@ -72,12 +77,6 @@ export default function AdminDashboard({
   const [newPassword, setNewPassword] = useState("");
   const [savingSettings, setSavingSettings] = useState(false);
   const [actionError, setActionError] = useState("");
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
-
-  if (!isMounted) return null;
 
   const showToast = (msg: string) => {
     setToast(msg);

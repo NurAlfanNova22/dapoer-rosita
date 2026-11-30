@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 import { Search, Trash2, MapPin, ExternalLink, Calendar, User, ShoppingBag } from "lucide-react";
 import { formatRupiah } from "@/lib/whatsapp";
 import type { Order } from "@/types/menu";
@@ -12,17 +12,10 @@ interface OrdersTabProps {
 }
 
 export default function OrdersTab({ initialOrders, onToast, onError }: OrdersTabProps) {
-  const [isMounted, setIsMounted] = useState(false);
   const [orders, setOrders] = useState<Order[]>(initialOrders);
   const [searchQuery, setSearchQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("all");
   const [paymentFilter, setPaymentFilter] = useState<string>("all");
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
-
-  if (!isMounted) return null;
 
   const filteredOrders = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
