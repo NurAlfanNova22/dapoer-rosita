@@ -299,7 +299,7 @@ export default function CheckoutDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/55"
+      className="fixed inset-0 z-50 flex justify-end bg-black/55 touch-none"
       role="dialog"
       aria-modal="true"
       aria-labelledby="checkout-drawer-title"
@@ -307,7 +307,7 @@ export default function CheckoutDrawer({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex h-[100dvh] w-full max-w-lg flex-col bg-[#FAF6F0] shadow-2xl">
+      <div className="flex h-[100dvh] w-full max-w-lg flex-col bg-[#FAF6F0] shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-stone-200 bg-white px-4 py-3.5 sm:px-5 sm:py-4">
           <div className="flex items-center gap-2.5">
