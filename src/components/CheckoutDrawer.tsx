@@ -270,10 +270,13 @@ export default function CheckoutDrawer({
     return true;
   };
 
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+
   const handleCheckoutWhatsApp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validate()) return;
+    if (!validate() || isSubmitting) return;
 
+    setIsSubmitting(true);
     // Save order to DB first
     try {
       const response = await fetch("/api/orders", {
@@ -293,16 +296,21 @@ export default function CheckoutDrawer({
       });
 
       if (!response.ok) {
-        console.error("Failed to save order");
+        throw new Error("Failed to save order");
       }
     } catch (err) {
       console.error("Error saving order:", err);
+      setErrorMsg("Gagal menyimpan pesanan. Coba lagi.");
+      setIsSubmitting(false);
+      return;
     }
 
     // Open WhatsApp
     const finalMessage = buildWhatsAppOrderMessage(items, form, settings.storeName);
     const url = buildWhatsAppUrl(settings.whatsappNumber, finalMessage);
     window.open(url, "_blank", "noopener,noreferrer");
+    
+    setIsSubmitting(false);
   };
 
   const handleCopyText = async () => {
@@ -790,13 +798,20 @@ export default function CheckoutDrawer({
               <button
                 type="submit"
                 form="wa-checkout-form"
-                className="flex min-h-[48px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#15803D] px-3 text-xs font-bold text-white shadow-sm transition hover:bg-[#166534] active:scale-[0.99] sm:gap-2 sm:px-4 sm:text-sm"
+                disabled={isSubmitting}
+                className="flex min-h-[48px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#15803D] px-3 text-xs font-bold text-white shadow-sm transition hover:bg-[#166534] active:scale-[0.99] disabled:opacity-70 sm:gap-2 sm:px-4 sm:text-sm"
               >
-                <MessageCircle className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" />
+                {isSubmitting ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <MessageCircle className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" />
+                )}
                 <span className="truncate">
-                  <span className="sm:hidden">Kirim WA ({formatRupiah(subtotal)})</span>
+                  <span className="sm:hidden">
+                    {isSubmitting ? "Mengirim..." : `Kirim WA (${formatRupiah(subtotal)})`}
+                  </span>
                   <span className="hidden sm:inline">
-                    Pesan via WhatsApp ({formatRupiah(subtotal)})
+                    {isSubmitting ? "Mengirim..." : `Pesan via WhatsApp (${formatRupiah(subtotal)})`}
                   </span>
                 </span>
               </button>
