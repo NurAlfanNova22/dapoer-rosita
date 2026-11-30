@@ -46,7 +46,13 @@ export function buildWhatsAppOrderMessage(
   ];
 
   if (form.orderType === "Diantar") {
-    messageLines.push("*Harga belum termasuk ongkir*", "");
+    messageLines.push(
+      "*Harga belum termasuk ongkir*",
+      "*Pembayaran dilakukan setelah pesanan dikonfirmasi melalui admin.*",
+      ""
+    );
+  } else {
+    messageLines.push("*Pembayaran dilakukan setelah pesanan dikonfirmasi melalui admin.*", "");
   }
 
   messageLines.push(
@@ -65,8 +71,6 @@ export function buildWhatsAppOrderMessage(
   messageLines.push(
     `* Jenis pembayaran : ${form.paymentMethod.toLowerCase()}`,
     `* Catatan (opsional) : ${notesValue}`,
-    "",
-    "Pembayaran dilakukan setelah pesanan dikonfirmasi melalui admin.",
     "",
     `(Terimakasih sudah pesan di ${storeName})`,
   );
