@@ -2,9 +2,11 @@ import { NextResponse } from "next/server";
 import { getAuthenticatedAdmin } from "@/lib/auth";
 import { deleteOrder } from "@/lib/db";
 
+export const dynamic = "force-dynamic";
+
 export async function DELETE(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const admin = await getAuthenticatedAdmin();
   if (!admin) {
@@ -12,7 +14,8 @@ export async function DELETE(
   }
 
   try {
-    const success = await deleteOrder(params.id);
+    const { id } = await params;
+    const success = await deleteOrder(id);
     if (!success) {
       return NextResponse.json({ error: "Pesanan tidak ditemukan" }, { status: 404 });
     }

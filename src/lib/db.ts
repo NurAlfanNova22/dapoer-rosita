@@ -611,6 +611,18 @@ export async function listOrders(): Promise<Order[]> {
   }));
 }
 
+export async function deleteOrder(id: string): Promise<boolean> {
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await supabase
+    .from("orders")
+    .delete()
+    .eq("id", id)
+    .select("id");
+
+  if (error) throw new Error(error.message);
+  return Array.isArray(data) && data.length > 0;
+}
+
 export async function createOrder(input: {
   customerName: string;
   orderType: "Diantar" | "Diambil";
