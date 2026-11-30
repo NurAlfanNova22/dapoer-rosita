@@ -46,7 +46,7 @@ export function buildWhatsAppOrderMessage(
   ];
 
   if (form.orderType === "Diantar") {
-    messageLines.push("Harga belum termasuk ongkir", "");
+    messageLines.push("*Harga belum termasuk ongkir*", "");
   }
 
   messageLines.push(
