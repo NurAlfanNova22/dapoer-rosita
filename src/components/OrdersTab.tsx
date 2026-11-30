@@ -12,10 +12,18 @@ interface OrdersTabProps {
 }
 
 export default function OrdersTab({ initialOrders, onToast, onError }: OrdersTabProps) {
+  const [isMounted, setIsMounted] = useState(false);
   const [orders, setOrders] = useState<Order[]>(initialOrders);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
   const [searchQuery, setSearchQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("all");
   const [paymentFilter, setPaymentFilter] = useState<string>("all");
+
+  if (!isMounted) return null;
 
   const filteredOrders = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();

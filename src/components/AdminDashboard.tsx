@@ -45,10 +45,18 @@ export default function AdminDashboard({
   username,
 }: AdminDashboardProps) {
   const router = useRouter();
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
   const [settings, setSettings] = useState<StoreSettings>(initialData.settings);
   const [categories, setCategories] = useState<Category[]>(initialData.categories);
   const [menus, setMenus] = useState<MenuItem[]>(initialData.menus);
   const [orders, setOrders] = useState<Order[]>(initialOrders);
+
+  if (!isMounted) return null;
 
   const [activeTab, setActiveTab] = useState<AdminTab>("menus");
   const [searchQuery, setSearchQuery] = useState("");
