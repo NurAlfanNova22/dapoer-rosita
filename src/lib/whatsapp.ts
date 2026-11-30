@@ -50,28 +50,28 @@ export function buildWhatsAppOrderMessage(
   }
 
   messageLines.push(
-    `* ${"Nama pemesan".padEnd(20)} : ${form.customerName.trim()}`,
-    `* ${"Di antar/di ambil".padEnd(20)} : ${form.orderType}`,
+    `* Nama pemesan : ${form.customerName.trim()}`,
+    `* Di antar/di ambil : ${form.orderType}`,
   );
 
   if (form.orderType === "Diantar") {
-    messageLines.push(`* ${"Jam diantar".padEnd(20)} : ${form.deliveryTime.trim() || "-"}`);
+    messageLines.push(`* Jam diantar : ${form.deliveryTime.trim() || "-"}`);
   }
 
   messageLines.push(
-    `* ${"Alamat pengantaran".padEnd(20)} : ${addressValue}`,
+    `* Alamat pengantaran : ${addressValue}`,
   );
 
   if (form.orderType === "Diantar") {
     messageLines.push(
-      `* ${"Ciri-ciri rumah".padEnd(20)} : ${form.houseMarker.trim() || "-"}`,
-      `* ${"Titik lokasi".padEnd(20)} : ${form.deliveryMapsLink.trim() || "-"}`,
+      `* Ciri-ciri rumah : ${form.houseMarker.trim() || "-"}`,
+      `* Titik lokasi : ${form.deliveryMapsLink.trim() || "-"}`,
     );
   }
 
   messageLines.push(
-    `* ${"Jenis pembayaran".padEnd(20)} : ${form.paymentMethod.toLowerCase()}`,
-    `* ${"Catatan (opsional)".padEnd(20)} : ${notesValue}`,
+    `* Jenis pembayaran : ${form.paymentMethod.toLowerCase()}`,
+    `* Catatan (opsional) : ${notesValue}`,
     "",
     "Pembayaran dilakukan setelah pesanan dikonfirmasi melalui admin.",
     "",
