@@ -549,7 +549,7 @@ export default function StorefrontClient({ initialData }: StorefrontClientProps)
 
                           {/* Price + Button Area */}
                           <div className="mt-4 flex items-center justify-between gap-1">
-                            <span className="text-sm font-extrabold text-red-700 truncate">
+                            <span className="text-xs sm:text-sm font-extrabold text-red-700">
                               {formatRupiah(menu.price)}
                             </span>
 
@@ -561,9 +561,9 @@ export default function StorefrontClient({ initialData }: StorefrontClientProps)
                               <button
                                 type="button"
                                 onClick={() => setActiveVariantMenu(menu)}
-                                className="flex shrink-0 min-h-[36px] items-center gap-1 rounded-lg bg-red-700 px-3 text-xs font-bold text-white transition hover:bg-red-800 active:scale-[0.98]"
+                                className="flex shrink-0 min-h-[32px] items-center gap-1 rounded-lg bg-red-700 px-2.5 text-[11px] font-bold text-white transition hover:bg-red-800 active:scale-[0.98]"
                               >
-                                <Plus className="h-3.5 w-3.5" />
+                                <Plus className="h-3 w-3" />
                                 <span>Pilih</span>
                               </button>
                             ) : qtyInCart > 0 ? (
@@ -592,9 +592,9 @@ export default function StorefrontClient({ initialData }: StorefrontClientProps)
                               <button
                                 type="button"
                                 onClick={() => addSimpleItem(menu)}
-                                className="flex shrink-0 min-h-[36px] items-center gap-1 rounded-lg border border-red-700 bg-white px-3 text-xs font-bold text-red-700 transition hover:bg-red-700 hover:text-white active:scale-[0.98]"
+                                className="flex shrink-0 min-h-[32px] items-center gap-1 rounded-lg border border-red-700 bg-white px-2.5 text-[11px] font-bold text-red-700 transition hover:bg-red-700 hover:text-white active:scale-[0.98]"
                               >
-                                <Plus className="h-3.5 w-3.5" />
+                                <Plus className="h-3 w-3" />
                                 <span>Tambah</span>
                               </button>
                             )}
