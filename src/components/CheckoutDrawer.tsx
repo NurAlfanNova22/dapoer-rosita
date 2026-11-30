@@ -243,6 +243,18 @@ export default function CheckoutDrawer({
       setErrorMsg("Jam diantar wajib diisi untuk pesan antar.");
       return false;
     }
+    if (form.orderType === "Diantar" && form.deliveryTime.trim()) {
+      const [hours, minutes] = form.deliveryTime.split(':').map(Number);
+      const now = new Date();
+      const selected = new Date();
+      selected.setHours(hours, minutes, 0, 0);
+
+      // Jika waktu yang dipilih kurang dari 30 menit dari sekarang
+      if (selected.getTime() - now.getTime() < 30 * 60000) {
+        setErrorMsg("Jam pengantaran minimal 30 menit dari sekarang untuk proses memasak.");
+        return false;
+      }
+    }
     if (form.orderType === "Diantar" && !form.deliveryAddress.trim()) {
       setErrorMsg("Alamat pengantaran wajib diisi untuk pesan antar.");
       return false;
@@ -514,7 +526,8 @@ export default function CheckoutDrawer({
                       className="w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-[#1C1412] focus:border-red-700 focus:outline-none focus:ring-2 focus:ring-red-700/20"
                     />
                     <p className="mt-1.5 text-xs text-stone-500">
-                      Jam pesanan ingin sampai di alamat kamu.
+                      Jam pesanan ingin sampai di alamat kamu. <br />
+                      <span className="font-semibold text-red-700">Minimal 30 menit dari sekarang untuk proses memasak.</span>
                     </p>
                   </div>
                 )}
