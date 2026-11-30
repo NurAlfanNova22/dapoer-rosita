@@ -488,12 +488,12 @@ export default function StorefrontClient({ initialData }: StorefrontClientProps)
                     return (
                       <article
                         key={menu.id}
-                        className={`flex flex-col rounded-2xl border bg-white transition overflow-hidden ${
+                        className={`flex flex-col rounded-xl border-2 bg-white transition overflow-hidden ${
                           !menu.isAvailable
                             ? "border-stone-200 opacity-65"
                             : qtyInCart > 0
-                              ? "border-red-600/70 ring-1 ring-red-600/15"
-                              : "border-[#E8DFD3] hover:border-amber-400/80"
+                              ? "border-red-600/80"
+                              : "border-stone-200 hover:border-red-300"
                         }`}
                       >
                         {/* Image at Top */}
