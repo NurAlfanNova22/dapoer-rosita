@@ -283,7 +283,7 @@ export default function AdminDashboard({
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#FAF6F0] pb-24 sm:pb-14">
+    <div className="min-h-[100dvh] bg-[#FAF6F0] pb-24 sm:pb-14 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
       {/* Top Bar */}
       <header className="sticky top-0 z-30 bg-[#1A1210] text-white shadow-sm">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2.5 px-3.5 py-3 sm:px-6 sm:py-3.5">
