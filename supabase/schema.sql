@@ -49,30 +49,25 @@ create table if not exists public.menus (
 
 create index if not exists idx_menus_category on public.menus(category_id, sort_order);
 
--- 5. Tabel Pencatatan Keuangan
-create table if not exists public.finance_entries (
+-- 5. Tabel Riwayat Pesanan
+create table if not exists public.orders (
   id text primary key,
-  entry_date date not null,
-  type text not null check (type in ('income', 'expense')),
-  category text not null,
-  payment_method text not null default 'Cash' check (payment_method in ('Cash', 'QRIS', 'Transfer')),
-  amount integer not null check (amount >= 0),
-  description text not null default '',
+  customer_name text not null,
+  order_type text not null check (order_type in ('Diantar', 'Diambil')),
+  address text,
+  maps_link text,
+  house_marker text,
+  items jsonb not null,
+  total_amount integer not null,
+  payment_method text not null,
+  notes text,
   created_at timestamptz not null default now()
 );
 
-create index if not exists idx_finance_date on public.finance_entries(entry_date desc, created_at desc);
+create index if not exists idx_orders_created_at on public.orders(created_at desc);
 
--- ============================================================
--- Row Level Security (RLS)
--- Server Next.js memakai SUPABASE_SECRET_KEY / SERVICE_ROLE_KEY
--- sehingga seluruh akses tulis terlindungi di server.
--- ============================================================
-alter table public.settings enable row level security;
-alter table public.admins enable row level security;
-alter table public.categories enable row level security;
-alter table public.menus enable row level security;
-alter table public.finance_entries enable row level security;
+-- Tambahkan RLS untuk tabel baru
+alter table public.orders enable row level security;
 
 -- ============================================================
 -- Data Awal: Pengaturan Warung & 6 Kategori

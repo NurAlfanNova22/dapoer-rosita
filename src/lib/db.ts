@@ -588,117 +588,33 @@ export async function deleteCategory(
   return "OK";
 }
 
-export async function listFinanceEntries(): Promise<FinanceEntry[]> {
+export async function listOrders(): Promise<Order[]> {
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
-    .from("finance_entries")
+    .from("orders")
     .select("*")
-    .order("entry_date", { ascending: false })
     .order("created_at", { ascending: false });
 
   if (error) throw new Error(error.message);
-  return (data as FinanceRow[]).map(mapFinanceEntry);
+  return (data as any[]).map((o) => ({
+    id: o.id,
+    customerName: o.customer_name,
+    orderType: o.order_type,
+    address: o.address,
+    mapsLink: o.maps_link,
+    houseMarker: o.house_marker,
+    items: o.items as CartItem[],
+    totalAmount: o.total_amount,
+    paymentMethod: o.payment_method,
+    notes: o.notes,
+    createdAt: o.created_at,
+  }));
 }
 
-export async function createFinanceEntry(input: {
-  entryDate: string;
-  type: FinanceType;
-  category: string;
-  paymentMethod: FinancePaymentMethod;
-  amount: number;
-  description: string;
-}): Promise<FinanceEntry> {
-  const supabase = getSupabaseAdmin();
-  const id = `fin-${crypto.randomBytes(4).toString("hex")}`;
-
-  const { data, error } = await supabase
-    .from("finance_entries")
-    .insert({
-      id,
-      entry_date: input.entryDate,
-      type: input.type,
-      category: input.category,
-      payment_method: input.paymentMethod,
-      amount: input.amount,
-      description: input.description,
-    })
-    .select("*")
-    .single();
-
-  if (error) throw new Error(error.message);
-  return mapFinanceEntry(data as FinanceRow);
-}
-
-export async function updateFinanceEntry(
-  id: string,
-  patch: Partial<Omit<FinanceEntry, "id" | "createdAt">>
-): Promise<FinanceEntry | null> {
-  const supabase = getSupabaseAdmin();
-  const { data: row, error: getErr } = await supabase
-    .from("finance_entries")
-    .select("*")
-    .eq("id", id)
-    .maybeSingle();
-
-  if (getErr) throw new Error(getErr.message);
-  if (!row) return null;
-
-  const current = mapFinanceEntry(row as FinanceRow);
-  const nextAmount =
-    patch.amount !== undefined ? Math.round(Number(patch.amount)) : current.amount;
-  if (!Number.isFinite(nextAmount) || nextAmount < 0) {
-    throw new Error("INVALID_AMOUNT");
-  }
-
-  const nextCategory =
-    patch.category !== undefined ? String(patch.category).trim() : current.category;
-  if (!nextCategory) {
-    throw new Error("INVALID_CATEGORY");
-  }
-
-  const nextDate =
-    patch.entryDate !== undefined ? String(patch.entryDate).trim() : current.entryDate;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(nextDate)) {
-    throw new Error("INVALID_DATE");
-  }
-
-  const nextType: FinanceType =
-    patch.type === "income" || patch.type === "expense" ? patch.type : current.type;
-
-  const nextMethod: FinancePaymentMethod =
-    patch.paymentMethod === "Cash" ||
-    patch.paymentMethod === "QRIS" ||
-    patch.paymentMethod === "Transfer"
-      ? patch.paymentMethod
-      : current.paymentMethod;
-
-  const nextDescription =
-    patch.description !== undefined
-      ? String(patch.description).trim()
-      : current.description;
-
-  const { data, error } = await supabase
-    .from("finance_entries")
-    .update({
-      entry_date: nextDate,
-      type: nextType,
-      category: nextCategory,
-      payment_method: nextMethod,
-      amount: nextAmount,
-      description: nextDescription,
-    })
-    .eq("id", id)
-    .select("*")
-    .single();
-
-  if (error) throw new Error(error.message);
-  return mapFinanceEntry(data as FinanceRow);
-}
-
-export async function deleteFinanceEntry(id: string): Promise<boolean> {
+export async function deleteOrder(id: string): Promise<boolean> {
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
-    .from("finance_entries")
+    .from("orders")
     .delete()
     .eq("id", id)
     .select("id");

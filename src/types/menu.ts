@@ -73,13 +73,17 @@ export interface CheckoutFormData {
 export type FinanceType = "income" | "expense";
 export type FinancePaymentMethod = "Cash" | "QRIS" | "Transfer";
 
-export interface FinanceEntry {
+export interface Order {
   id: string;
-  entryDate: string;
-  type: FinanceType;
-  category: string;
-  paymentMethod: FinancePaymentMethod;
-  amount: number;
-  description: string;
+  customerName: string;
+  orderType: "Diantar" | "Diambil";
+  address: string | null;
+  mapsLink: string | null;
+  houseMarker: string | null;
+  items: CartItem[];
+  totalAmount: number;
+  paymentMethod: "Cash" | "QRIS";
+  notes: string | null;
   createdAt: string;
 }
+
