@@ -270,10 +270,36 @@ export default function CheckoutDrawer({
     return true;
   };
 
-  const handleCheckoutWhatsApp = (e: React.FormEvent) => {
+  const handleCheckoutWhatsApp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validate()) return;
 
+    // Save order to DB first
+    try {
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customerName: form.customerName,
+          orderType: form.orderType,
+          address: form.orderType === "Diantar" ? form.deliveryAddress : null,
+          mapsLink: form.orderType === "Diantar" ? form.deliveryMapsLink : null,
+          houseMarker: form.orderType === "Diantar" ? form.houseMarker : null,
+          items,
+          totalAmount: subtotal,
+          paymentMethod: form.paymentMethod,
+          notes: form.notes,
+        }),
+      });
+
+      if (!response.ok) {
+        console.error("Failed to save order");
+      }
+    } catch (err) {
+      console.error("Error saving order:", err);
+    }
+
+    // Open WhatsApp
     const finalMessage = buildWhatsAppOrderMessage(items, form, settings.storeName);
     const url = buildWhatsAppUrl(settings.whatsappNumber, finalMessage);
     window.open(url, "_blank", "noopener,noreferrer");

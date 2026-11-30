@@ -611,14 +611,49 @@ export async function listOrders(): Promise<Order[]> {
   }));
 }
 
-export async function deleteOrder(id: string): Promise<boolean> {
+export async function createOrder(input: {
+  customerName: string;
+  orderType: "Diantar" | "Diambil";
+  address: string | null;
+  mapsLink: string | null;
+  houseMarker: string | null;
+  items: CartItem[];
+  totalAmount: number;
+  paymentMethod: "Cash" | "QRIS";
+  notes: string | null;
+}): Promise<Order> {
   const supabase = getSupabaseAdmin();
+  const id = `ord-${crypto.randomBytes(4).toString("hex")}`;
+
   const { data, error } = await supabase
     .from("orders")
-    .delete()
-    .eq("id", id)
-    .select("id");
+    .insert({
+      id,
+      customer_name: input.customerName,
+      order_type: input.orderType,
+      address: input.address,
+      maps_link: input.mapsLink,
+      house_marker: input.houseMarker,
+      items: input.items,
+      total_amount: input.totalAmount,
+      payment_method: input.paymentMethod,
+      notes: input.notes,
+    })
+    .select("*, created_at")
+    .single();
 
   if (error) throw new Error(error.message);
-  return Array.isArray(data) && data.length > 0;
+  return {
+    id: data.id,
+    customerName: data.customer_name,
+    orderType: data.order_type,
+    address: data.address,
+    mapsLink: data.maps_link,
+    houseMarker: data.house_marker,
+    items: data.items as CartItem[],
+    totalAmount: data.total_amount,
+    paymentMethod: data.payment_method,
+    notes: data.notes,
+    createdAt: data.created_at,
+  };
 }
