@@ -4,12 +4,11 @@ import { INITIAL_CATEGORIES, INITIAL_SETTINGS, hashPassword } from "./seed";
 import type {
   AdminCredentials,
   Category,
-  FinanceEntry,
-  FinancePaymentMethod,
-  FinanceType,
   MenuItem,
   PublicStoreData,
   StoreSettings,
+  CartItem,
+  Order,
 } from "@/types/menu";
 
 interface SettingsRow {
@@ -45,16 +44,7 @@ interface MenuRow {
   sort_order: number;
 }
 
-interface FinanceRow {
-  id: string;
-  entry_date: string;
-  type: string;
-  category: string;
-  payment_method: string;
-  amount: number;
-  description: string;
-  created_at: string;
-}
+// (FinanceRow and mapFinanceEntry removed)
 
 function mapSettings(row: SettingsRow): StoreSettings {
   return {
@@ -108,24 +98,7 @@ function mapMenu(row: MenuRow): MenuItem {
   };
 }
 
-function mapFinanceEntry(row: FinanceRow): FinanceEntry {
-  const type: FinanceType = row.type === "expense" ? "expense" : "income";
-  const paymentMethod: FinancePaymentMethod =
-    row.payment_method === "QRIS" || row.payment_method === "Transfer"
-      ? row.payment_method
-      : "Cash";
-
-  return {
-    id: row.id,
-    entryDate: String(row.entry_date).slice(0, 10),
-    type,
-    category: row.category,
-    paymentMethod,
-    amount: Number(row.amount),
-    description: row.description || "",
-    createdAt: row.created_at,
-  };
-}
+// mapFinanceEntry removed
 
 async function ensureDefaultAdmin(): Promise<void> {
   const supabase = getSupabaseAdmin();
