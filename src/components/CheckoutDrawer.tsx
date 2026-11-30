@@ -1,12 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  AlertTriangle,
   Bike,
   Check,
   ChevronDown,
   ChevronUp,
   Copy,
+  Crosshair,
+  ExternalLink,
+  Loader2,
+  MapPin,
   MessageCircle,
   Minus,
   Plus,
@@ -20,7 +25,16 @@ import {
   buildWhatsAppUrl,
   formatRupiah,
 } from "@/lib/whatsapp";
+import {
+  buildMapsEmbedUrl,
+  buildMapsLinkFromCoords,
+  parseMapsInput,
+} from "@/lib/location";
 import type { CartItem, CheckoutFormData, StoreSettings } from "@/types/menu";
+
+const MIN_HOUSE_MARKER_LENGTH = 10;
+
+type LocationStatus = { type: "info" | "success" | "error"; message: string } | null;
 
 interface CheckoutDrawerProps {
   open: boolean;
@@ -45,20 +59,35 @@ export default function CheckoutDrawer({
     customerName: "",
     orderType: "Diantar",
     deliveryAddress: "",
+    houseMarker: "",
+    deliveryMapsLink: "",
+    deliveryTime: "",
     paymentMethod: "Cash",
     notes: "",
   });
   const [errorMsg, setErrorMsg] = useState<string>("");
   const [showPreview, setShowPreview] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
+  const [mapsInput, setMapsInput] = useState<string>("");
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [locating, setLocating] = useState<boolean>(false);
+  const [locationStatus, setLocationStatus] = useState<LocationStatus>(null);
 
   useEffect(() => {
-    if (!open) return;
+    if (open) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [open, onClose]);
 
   const subtotal = useMemo(
@@ -75,15 +104,131 @@ export default function CheckoutDrawer({
           customerName: form.customerName || "(Nama Pemesan)",
           deliveryAddress:
             form.orderType === "Diantar"
-              ? form.deliveryAddress || "(Jl / patokan / ciri-ciri rumah)"
+              ? form.deliveryAddress || "(Nama jalan / gang / RT RW / patokan)"
               : "-",
+          houseMarker: form.houseMarker || "(Ciri-ciri rumah)",
+          deliveryTime: form.deliveryTime || "(Jam diantar)",
         },
         settings.storeName
       ),
     [items, form, settings.storeName]
   );
 
+  const handleUseCurrentLocation = useCallback(() => {
+    if (typeof window === "undefined" || !("geolocation" in navigator)) {
+      setLocationStatus({
+        type: "error",
+        message: "Browser ini tidak mendukung lokasi. Tempel link Google Maps saja.",
+      });
+      return;
+    }
+    if (!window.isSecureContext) {
+      setLocationStatus({
+        type: "error",
+        message: "Lokasi HP hanya bisa dipakai di alamat https. Tempel link Google Maps saja.",
+      });
+      return;
+    }
+
+    setLocating(true);
+    setLocationStatus({ type: "info", message: "Mengambil lokasi HP kamu..." });
+
+    const onSuccess = (position: GeolocationPosition) => {
+      const lat = position.coords.latitude;
+      const lng = position.coords.longitude;
+      const link = buildMapsLinkFromCoords(lat, lng);
+      setCoords({ lat, lng });
+      setMapsInput(`${lat.toFixed(6)}, ${lng.toFixed(6)}`);
+      setForm((prev) => ({ ...prev, deliveryMapsLink: link }));
+      setLocating(false);
+      setLocationStatus({
+        type: "success",
+        message: `Koordinat terisi otomatis dari lokasi HP (akurasi sekitar ${Math.round(
+          position.coords.accuracy
+        )} m). Cek peta di bawah, pastikan titiknya pas di rumah kamu.`,
+      });
+    };
+
+    const onFinalError = (error: GeolocationPositionError) => {
+      setLocating(false);
+      const message =
+        error.code === error.PERMISSION_DENIED
+          ? "Izin lokasi ditolak. Buka pengaturan situs di browser, izinkan Lokasi, lalu tekan Ambil Lokasi HP. Atau tempel link Google Maps."
+          : error.code === error.TIMEOUT
+            ? "Lokasi terlalu lama ditemukan. Tekan Ambil Lokasi HP lagi, atau tempel link Google Maps."
+            : "Lokasi HP belum bisa ditemukan. Pastikan GPS/Lokasi HP aktif, lalu tekan Ambil Lokasi HP. Atau tempel link Google Maps.";
+      setLocationStatus({ type: "error", message });
+    };
+
+    // Coba GPS akurat dulu; kalau gagal karena lambat/tidak tersedia, ulangi dengan mode biasa.
+    navigator.geolocation.getCurrentPosition(
+      onSuccess,
+      (error) => {
+        if (error.code === error.PERMISSION_DENIED) {
+          onFinalError(error);
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(onSuccess, onFinalError, {
+          enableHighAccuracy: false,
+          timeout: 20000,
+          maximumAge: 120000,
+        });
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+    );
+  }, []);
+
+  // Ambil lokasi HP otomatis sekali saat checkout dibuka dengan pilihan Diantar
+  const autoLocateTried = useRef(false);
+  useEffect(() => {
+    if (!open || form.orderType !== "Diantar") return;
+    if (autoLocateTried.current || form.deliveryMapsLink || items.length === 0) return;
+    autoLocateTried.current = true;
+    handleUseCurrentLocation();
+  }, [open, form.orderType, form.deliveryMapsLink, items.length, handleUseCurrentLocation]);
+
   if (!open) return null;
+
+  const applyMapsInput = (value: string) => {
+    setMapsInput(value);
+    if (!value.trim()) {
+      setForm((prev) => ({ ...prev, deliveryMapsLink: "" }));
+      setCoords(null);
+      setLocationStatus(null);
+      return;
+    }
+
+    const parsed = parseMapsInput(value);
+    if (!parsed) {
+      setForm((prev) => ({ ...prev, deliveryMapsLink: "" }));
+      setCoords(null);
+      setLocationStatus({
+        type: "error",
+        message:
+          "Format belum dikenali. Tempel link dari Google Maps atau koordinat seperti -8.0954, 112.1609.",
+      });
+      return;
+    }
+
+    setForm((prev) => ({ ...prev, deliveryMapsLink: parsed.link }));
+    if (parsed.lat !== null && parsed.lng !== null) {
+      setCoords({ lat: parsed.lat, lng: parsed.lng });
+      setLocationStatus({ type: "success", message: "Titik lokasi tersimpan dari Google Maps." });
+    } else {
+      setCoords(null);
+      setLocationStatus({
+        type: "success",
+        message: "Link Google Maps tersimpan dan akan dikirim ke WhatsApp.",
+      });
+    }
+  };
+
+  const handleClearLocation = () => {
+    setMapsInput("");
+    setCoords(null);
+    setLocationStatus(null);
+    setForm((prev) => ({ ...prev, deliveryMapsLink: "" }));
+  };
 
   const validate = (): boolean => {
     if (items.length === 0) {
@@ -94,10 +239,39 @@ export default function CheckoutDrawer({
       setErrorMsg("Nama pemesan wajib diisi.");
       return false;
     }
-    if (form.orderType === "Diantar" && !form.deliveryAddress.trim()) {
-      setErrorMsg("Alamat pengantaran (jl / patokan / ciri-ciri rumah) wajib diisi untuk pesan antar.");
+    if (form.orderType === "Diantar" && !form.deliveryTime.trim()) {
+      setErrorMsg("Jam diantar wajib diisi untuk pesan antar.");
       return false;
     }
+    if (form.orderType === "Diantar" && !form.deliveryAddress.trim()) {
+      setErrorMsg("Alamat pengantaran wajib diisi untuk pesan antar.");
+      return false;
+    }
+    if (form.orderType === "Diantar" && form.houseMarker.trim().length < MIN_HOUSE_MARKER_LENGTH) {
+      setErrorMsg(
+        "Ciri-ciri rumah wajib diisi dengan jelas (contoh: warna cat/pagar, nomor rumah, atau patokan terdekat) agar kurir tidak salah antar."
+      );
+      return false;
+    }
+    if (form.orderType === "Diantar" && mapsInput.trim() && !form.deliveryMapsLink) {
+      setErrorMsg("Link titik lokasi belum valid. Perbaiki atau kosongkan kolom titik lokasi.");
+      return false;
+    }
+    // Hapus validasi ketat lokasi untuk memungkinkan link manual/format teks
+    /*
+    if (form.orderType === "Diantar" && !form.deliveryMapsLink) {
+      if (locating) {
+        setErrorMsg("Lokasi HP masih diambil. Tunggu sebentar sampai koordinat terisi, lalu kirim lagi.");
+      } else {
+        setErrorMsg(
+          "Titik lokasi rumah belum terisi. Tekan Ambil Lokasi HP dan izinkan akses lokasi, atau tempel link Google Maps."
+        );
+        handleUseCurrentLocation();
+      }
+      document.getElementById("checkout-maps")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return false;
+    }
+    */
     setErrorMsg("");
     return true;
   };
@@ -326,6 +500,138 @@ export default function CheckoutDrawer({
                 {form.orderType === "Diantar" && (
                   <div>
                     <label
+                      htmlFor="checkout-time"
+                      className="mb-1.5 block text-sm font-semibold text-[#1C1412]"
+                    >
+                      Jam Diantar <span className="text-red-600">*</span>
+                    </label>
+                    <input
+                      id="checkout-time"
+                      type="time"
+                      required
+                      value={form.deliveryTime}
+                      onChange={(e) => setForm({ ...form, deliveryTime: e.target.value })}
+                      className="w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-[#1C1412] focus:border-red-700 focus:outline-none focus:ring-2 focus:ring-red-700/20"
+                    />
+                    <p className="mt-1.5 text-xs text-stone-500">
+                      Jam pesanan ingin sampai di alamat kamu.
+                    </p>
+                  </div>
+                )}
+
+                {form.orderType === "Diantar" && (
+                  <div>
+                    <p className="mb-1.5 text-sm font-semibold text-[#1C1412]">
+                      Koordinat Lokasi Rumah <span className="text-red-600">*</span>{" "}
+                      <span className="font-normal text-stone-500">(terisi otomatis dari HP)</span>
+                    </p>
+
+                    <label htmlFor="checkout-maps" className="sr-only">
+                      Koordinat atau link Google Maps
+                    </label>
+                    <div className="relative">
+                      <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-red-700" />
+                      <input
+                        id="checkout-maps"
+                        type="text"
+                        inputMode="url"
+                        value={mapsInput}
+                        onChange={(e) => applyMapsInput(e.target.value)}
+                        placeholder={
+                          locating ? "Mengambil koordinat..." : "Koordinat atau link Google Maps"
+                        }
+                        className="w-full rounded-xl border border-stone-300 py-2.5 pl-9 pr-10 font-mono text-sm text-[#1C1412] placeholder:font-sans placeholder:text-stone-400 focus:border-red-700 focus:outline-none focus:ring-2 focus:ring-red-700/20"
+                      />
+                      {mapsInput && (
+                        <button
+                          type="button"
+                          onClick={handleClearLocation}
+                          aria-label="Hapus koordinat lokasi"
+                          className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-stone-400 hover:bg-stone-100 hover:text-stone-700"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={handleUseCurrentLocation}
+                        disabled={locating}
+                        className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#1A1210] px-2.5 text-xs font-bold text-white transition hover:bg-black disabled:opacity-60 sm:text-sm"
+                      >
+                        {locating ? (
+                          <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                        ) : (
+                          <Crosshair className="h-4 w-4 shrink-0 text-amber-300" />
+                        )}
+                        <span>
+                          {locating ? "Mengambil..." : coords ? "Ambil Ulang Lokasi HP" : "Ambil Lokasi HP"}
+                        </span>
+                      </button>
+                      <a
+                        href="https://www.google.com/maps"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-stone-300 bg-white px-2.5 text-xs font-bold text-stone-700 transition hover:bg-stone-50 sm:text-sm"
+                      >
+                        <ExternalLink className="h-4 w-4 shrink-0 text-red-700" />
+                        <span>Pilih di Google Maps</span>
+                      </a>
+                    </div>
+
+                    <p className="mt-1.5 text-xs leading-relaxed text-stone-500">
+                      Kalau sedang tidak di rumah, pilih titik lewat Google Maps: tekan lama titik
+                      rumah, salin koordinat atau link, lalu tempel di kolom di atas.
+                    </p>
+
+                    {locationStatus && (
+                      <p
+                        role={locationStatus.type === "error" ? "alert" : "status"}
+                        className={`mt-2 rounded-lg px-3 py-2 text-xs font-medium ${
+                          locationStatus.type === "error"
+                            ? "bg-red-50 text-red-800"
+                            : locationStatus.type === "success"
+                              ? "bg-emerald-50 text-emerald-800"
+                              : "bg-stone-100 text-stone-700"
+                        }`}
+                      >
+                        {locationStatus.message}
+                      </p>
+                    )}
+
+                    {coords && (
+                      <div className="mt-2 overflow-hidden rounded-xl border border-stone-200">
+                        <iframe
+                          title="Pratinjau titik lokasi pengantaran"
+                          src={buildMapsEmbedUrl(coords.lat, coords.lng)}
+                          width={600}
+                          height={180}
+                          loading="lazy"
+                          referrerPolicy="no-referrer-when-downgrade"
+                          className="block h-44 w-full border-0"
+                        />
+                      </div>
+                    )}
+
+                    {form.deliveryMapsLink && (
+                      <a
+                        href={form.deliveryMapsLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-2 inline-flex min-h-[36px] items-center gap-1.5 text-sm font-semibold text-red-700 hover:underline bg-red-50 px-3 py-1 rounded-lg border border-red-200"
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                        Buka titik ini di Google Maps
+                      </a>
+                    )}
+                  </div>
+                )}
+
+                {form.orderType === "Diantar" && (
+                  <div>
+                    <label
                       htmlFor="checkout-address"
                       className="mb-1.5 block text-sm font-semibold text-[#1C1412]"
                     >
@@ -337,9 +643,47 @@ export default function CheckoutDrawer({
                       required
                       value={form.deliveryAddress}
                       onChange={(e) => setForm({ ...form, deliveryAddress: e.target.value })}
-                      placeholder="Jl / patokan / ciri-ciri rumah"
+                      placeholder="Nama jalan, gang, RT/RW, desa, patokan terdekat"
                       className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm text-[#1C1412] placeholder:text-stone-400 focus:border-red-700 focus:outline-none focus:ring-2 focus:ring-red-700/20"
                     />
+                  </div>
+                )}
+
+                {form.orderType === "Diantar" && (
+                  <div>
+                    <label
+                      htmlFor="checkout-house"
+                      className="mb-1.5 block text-sm font-semibold text-[#1C1412]"
+                    >
+                      Ciri-ciri Rumah <span className="text-red-600">* Wajib</span>
+                    </label>
+                    <div className="mb-2 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs leading-relaxed text-amber-900">
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                      <span>
+                        <strong>Tulis sejelas mungkin</strong> supaya kurir tidak salah antar:
+                        warna cat dan pagar, nomor rumah, serta bangunan atau toko di sebelahnya.
+                      </span>
+                    </div>
+                    <textarea
+                      id="checkout-house"
+                      rows={2}
+                      required
+                      value={form.houseMarker}
+                      onChange={(e) => setForm({ ...form, houseMarker: e.target.value })}
+                      placeholder="Contoh: rumah cat hijau, pagar hitam, sebelah toko Bu Sri, ada pohon mangga di depan"
+                      className={`w-full rounded-xl border px-3.5 py-2.5 text-sm text-[#1C1412] placeholder:text-stone-400 focus:outline-none focus:ring-2 ${
+                        form.houseMarker.trim().length > 0 &&
+                        form.houseMarker.trim().length < MIN_HOUSE_MARKER_LENGTH
+                          ? "border-amber-500 focus:border-amber-600 focus:ring-amber-500/20"
+                          : "border-stone-300 focus:border-red-700 focus:ring-red-700/20"
+                      }`}
+                    />
+                    {form.houseMarker.trim().length > 0 &&
+                      form.houseMarker.trim().length < MIN_HOUSE_MARKER_LENGTH && (
+                        <p className="mt-1 text-xs font-medium text-amber-700">
+                          Masih terlalu singkat, tambahkan warna rumah atau patokan.
+                        </p>
+                      )}
                   </div>
                 )}
 

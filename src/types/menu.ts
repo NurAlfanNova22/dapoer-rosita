@@ -64,6 +64,9 @@ export interface CheckoutFormData {
   customerName: string;
   orderType: "Diantar" | "Diambil";
   deliveryAddress: string;
+  houseMarker: string;
+  deliveryMapsLink: string;
+  deliveryTime: string;
   paymentMethod: "Cash" | "QRIS";
   notes: string;
 }
