@@ -45,12 +45,6 @@ export default function AdminDashboard({
   username,
 }: AdminDashboardProps) {
   const router = useRouter();
-export default function AdminDashboard({
-  initialData,
-  initialOrders,
-  username,
-}: AdminDashboardProps) {
-  const router = useRouter();
   const [settings, setSettings] = useState<StoreSettings>(initialData.settings);
   const [categories, setCategories] = useState<Category[]>(initialData.categories);
   const [menus, setMenus] = useState<MenuItem[]>(initialData.menus);

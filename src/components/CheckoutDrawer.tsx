@@ -71,6 +71,7 @@ export default function CheckoutDrawer({
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState<boolean>(false);
   const [locationStatus, setLocationStatus] = useState<LocationStatus>(null);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   useEffect(() => {
     if (open) {
@@ -269,8 +270,6 @@ export default function CheckoutDrawer({
     setErrorMsg("");
     return true;
   };
-
-  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   const handleCheckoutWhatsApp = async (e: React.FormEvent) => {
     e.preventDefault();
