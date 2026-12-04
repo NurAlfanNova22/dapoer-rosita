@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getAuthenticatedAdmin } from "@/lib/auth";
 import { getPublicStoreData, listOrders } from "@/lib/db";
-import AdminDashboardWrapper from "@/components/AdminDashboardWrapper";
+import AdminDashboard from "@/components/AdminDashboard";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +17,7 @@ export default async function AdminPage() {
   ]);
 
   return (
-    <AdminDashboardWrapper
+    <AdminDashboard
       initialData={initialData}
       initialOrders={initialOrders}
       username={admin.username}

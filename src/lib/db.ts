@@ -100,14 +100,21 @@ function mapMenu(row: MenuRow): MenuItem {
 
 // mapFinanceEntry removed
 
+let adminSeeded = false;
+let defaultsSeeded = false;
+
 async function ensureDefaultAdmin(): Promise<void> {
+  if (adminSeeded) return;
   const supabase = getSupabaseAdmin();
   const { count, error } = await supabase
     .from("admins")
     .select("id", { count: "exact", head: true });
 
   if (error) throw new Error(`Supabase admins error: ${error.message}`);
-  if ((count ?? 0) > 0) return;
+  if ((count ?? 0) > 0) {
+    adminSeeded = true;
+    return;
+  }
 
   const username = (process.env.ADMIN_DEFAULT_USERNAME || "admin").trim();
   const password = process.env.ADMIN_DEFAULT_PASSWORD || "rosita123";
@@ -123,9 +130,11 @@ async function ensureDefaultAdmin(): Promise<void> {
     { onConflict: "username", ignoreDuplicates: true }
   );
   if (insertErr) throw new Error(`Failed seeding admin: ${insertErr.message}`);
+  adminSeeded = true;
 }
 
 async function ensureDefaultSettingsAndCategories(): Promise<void> {
+  if (defaultsSeeded) return;
   const supabase = getSupabaseAdmin();
 
   const { data: existingSettings, error: settingsErr } = await supabase
@@ -137,7 +146,7 @@ async function ensureDefaultSettingsAndCategories(): Promise<void> {
   if (settingsErr) throw new Error(`Supabase settings error: ${settingsErr.message}`);
 
   if (!existingSettings) {
-    await supabase.from("settings").insert({
+    await supabase.from("settings").upsert({
       id: 1,
       store_name: INITIAL_SETTINGS.storeName,
       tagline: INITIAL_SETTINGS.tagline,
@@ -147,7 +156,7 @@ async function ensureDefaultSettingsAndCategories(): Promise<void> {
       open_hours: INITIAL_SETTINGS.openHours,
       delivery_fee_text: INITIAL_SETTINGS.deliveryFeeText,
       is_open: INITIAL_SETTINGS.isOpen,
-    });
+    }, { onConflict: "id", ignoreDuplicates: true });
   }
 
   const { count: catCount } = await supabase
@@ -155,15 +164,18 @@ async function ensureDefaultSettingsAndCategories(): Promise<void> {
     .select("id", { count: "exact", head: true });
 
   if ((catCount ?? 0) === 0) {
-    await supabase.from("categories").insert(
+    await supabase.from("categories").upsert(
       INITIAL_CATEGORIES.map((c) => ({
         id: c.id,
         name: c.name,
         subtitle: c.subtitle || "",
         sort_order: c.sortOrder,
-      }))
+      })),
+      { onConflict: "id", ignoreDuplicates: true }
     );
   }
+
+  defaultsSeeded = true;
 }
 
 export async function getPublicStoreData(): Promise<PublicStoreData> {

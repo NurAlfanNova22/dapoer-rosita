@@ -287,7 +287,13 @@ export default function StorefrontClient({ initialData }: StorefrontClientProps)
         </div>
 
         {/* Hero Banner (ringkas di HP agar menu langsung terlihat) */}
-        <div className="border-t border-white/10 bg-gradient-to-br from-[#241411] via-[#5A1412] to-[#991B1B]">
+        <div
+          className="border-t border-white/10 bg-[#241411] bg-cover bg-center"
+          style={{
+            backgroundImage:
+              "linear-gradient(135deg, rgba(36,20,17,0.82), rgba(90,20,18,0.78), rgba(153,27,27,0.7)), url('/banner.jpg')",
+          }}
+        >
           <div className="mx-auto max-w-6xl px-3.5 py-5 sm:px-6 sm:py-9">
             <div className="flex items-center gap-3.5 sm:gap-7">
               <img

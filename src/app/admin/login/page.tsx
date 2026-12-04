@@ -32,7 +32,6 @@ export default function AdminLoginPage() {
       }
 
       router.push("/admin");
-      router.refresh();
     } catch {
       setError("Terjadi kesalahan koneksi. Coba lagi.");
       setLoading(false);
@@ -62,7 +61,7 @@ export default function AdminLoginPage() {
               />
               <div className="min-w-0">
                 <h1 className="truncate font-display text-lg font-extrabold">Admin Dapoer Rosita</h1>
-                <p className="text-xs text-stone-300">Kelola menu, foto &amp; keuangan</p>
+                <p className="text-xs text-stone-300">Kelola menu, foto &amp; pesanan</p>
               </div>
             </div>
           </div>
