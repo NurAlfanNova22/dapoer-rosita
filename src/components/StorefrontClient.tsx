@@ -291,7 +291,7 @@ export default function StorefrontClient({ initialData }: StorefrontClientProps)
           className="border-t border-white/10 bg-[#241411] bg-cover bg-center"
           style={{
             backgroundImage:
-              "linear-gradient(135deg, rgba(36,20,17,0.82), rgba(90,20,18,0.78), rgba(153,27,27,0.7)), url('/banner.jpg')",
+              "linear-gradient(135deg, rgba(26,18,16,0.82) 0%, rgba(69,14,14,0.68) 55%, rgba(26,18,16,0.58) 100%), url('/IMG-20261121-WA0003.jpg.jpeg')",
           }}
         >
           <div className="mx-auto max-w-6xl px-3.5 py-5 sm:px-6 sm:py-9">
