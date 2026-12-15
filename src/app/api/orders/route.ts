@@ -4,7 +4,6 @@ import { createOrder } from "@/lib/db";
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    console.log("Received order data:", JSON.stringify(body, null, 2)); // Tambahkan log ini
     const order = await createOrder(body);
     return NextResponse.json({ order });
   } catch (error) {

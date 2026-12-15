@@ -72,6 +72,19 @@ export default function CheckoutDrawer({
   const [locating, setLocating] = useState<boolean>(false);
   const [locationStatus, setLocationStatus] = useState<LocationStatus>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [waUrl, setWaUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) {
+      setWaUrl(null);
+      setIsSubmitting(false);
+    }
+  }, [open]);
+
+  useEffect(() => {
+    // Pesanan berubah setelah disimpan -> URL WhatsApp lama tidak valid lagi.
+    setWaUrl(null);
+  }, [items, form]);
 
   useEffect(() => {
     if (open) {
@@ -273,10 +286,9 @@ export default function CheckoutDrawer({
 
   const handleCheckoutWhatsApp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validate() || isSubmitting) return;
+    if (!validate() || isSubmitting || waUrl) return;
 
     setIsSubmitting(true);
-    // Save order to DB first
     try {
       const response = await fetch("/api/orders", {
         method: "POST",
@@ -297,19 +309,18 @@ export default function CheckoutDrawer({
       if (!response.ok) {
         throw new Error("Failed to save order");
       }
+
+      // Pesanan tersimpan. Jangan buka WhatsApp lewat window.open (diblokir popup
+      // di Chrome Android / browser dalam WhatsApp). Tampilkan link asli dulu,
+      // lalu pelanggan tap -> tidak mungkin diblokir.
+      const finalMessage = buildWhatsAppOrderMessage(items, form, settings.storeName);
+      setWaUrl(buildWhatsAppUrl(settings.whatsappNumber, finalMessage));
     } catch (err) {
       console.error("Error saving order:", err);
       setErrorMsg("Gagal menyimpan pesanan. Coba lagi.");
+    } finally {
       setIsSubmitting(false);
-      return;
     }
-
-    // Open WhatsApp
-    const finalMessage = buildWhatsAppOrderMessage(items, form, settings.storeName);
-    const url = buildWhatsAppUrl(settings.whatsappNumber, finalMessage);
-    window.open(url, "_blank", "noopener,noreferrer");
-    
-    setIsSubmitting(false);
   };
 
   const handleCopyText = async () => {
@@ -794,27 +805,56 @@ export default function CheckoutDrawer({
                 )}
               </button>
 
-              <button
-                type="submit"
-                form="wa-checkout-form"
-                disabled={isSubmitting}
-                className="flex min-h-[48px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#15803D] px-3 text-xs font-bold text-white shadow-sm transition hover:bg-[#166534] active:scale-[0.99] disabled:opacity-70 sm:gap-2 sm:px-4 sm:text-sm"
-              >
-                {isSubmitting ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
+              {waUrl ? (
+                <a
+                  href={waUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => {
+                    onClearCart();
+                    onClose();
+                  }}
+                  className="flex min-h-[48px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#15803D] px-3 text-xs font-bold text-white shadow-sm transition hover:bg-[#166534] active:scale-[0.99] sm:gap-2 sm:px-4 sm:text-sm"
+                >
                   <MessageCircle className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" />
-                )}
-                <span className="truncate">
-                  <span className="sm:hidden">
-                    {isSubmitting ? "Mengirim..." : `Kirim WA (${formatRupiah(subtotal)})`}
+                  <span className="truncate">
+                    <span className="sm:hidden">
+                      Buka WhatsApp
+                    </span>
+                    <span className="hidden sm:inline">
+                      Buka WhatsApp &amp; Kirim Pesanan
+                    </span>
                   </span>
-                  <span className="hidden sm:inline">
-                    {isSubmitting ? "Mengirim..." : `Pesan via WhatsApp (${formatRupiah(subtotal)})`}
+                </a>
+              ) : (
+                <button
+                  type="submit"
+                  form="wa-checkout-form"
+                  disabled={isSubmitting}
+                  className="flex min-h-[48px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#15803D] px-3 text-xs font-bold text-white shadow-sm transition hover:bg-[#166534] active:scale-[0.99] disabled:opacity-70 sm:gap-2 sm:px-4 sm:text-sm"
+                >
+                  {isSubmitting ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <MessageCircle className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" />
+                  )}
+                  <span className="truncate">
+                    <span className="sm:hidden">
+                      {isSubmitting ? "Menyimpan..." : `Kirim WA (${formatRupiah(subtotal)})`}
+                    </span>
+                    <span className="hidden sm:inline">
+                      {isSubmitting ? "Menyimpan pesanan..." : `Pesan via WhatsApp (${formatRupiah(subtotal)})`}
+                    </span>
                   </span>
-                </span>
-              </button>
+                </button>
+              )}
             </div>
+
+            {waUrl && (
+              <p className="mt-2 text-center text-[11px] font-semibold text-emerald-700">
+                Pesanan sudah tersimpan. Tap tombol hijau untuk membuka WhatsApp.
+              </p>
+            )}
           </div>
         )}
       </div>
